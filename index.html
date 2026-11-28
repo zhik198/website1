@@ -3,135 +3,374 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的云端在线笔记</title>
+    <title>云端多端笔记本</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: Arial, sans-serif;
-            max-width: 600px;
-            margin: 40px auto;
-            padding: 0 20px;
-            background-color: #f4f4f9;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
         }
-        h2 { color: #333; }
-        textarea {
+
+        /* 左侧边栏 */
+        .sidebar {
+            width: 280px;
+            background-color: #1a1a1a;
+            border-right: 1px solid #2c2c2c;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid #2c2c2c;
+        }
+        .new-btn {
             width: 100%;
-            height: 250px;
-            padding: 12px;
-            font-size: 16px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            resize: vertical;
-            box-sizing: border-box;
-        }
-        button {
-            background-color: #28a745;
-            color: white;
+            padding: 10px;
+            background-color: #2ea043;
+            color: #ffffff;
             border: none;
-            padding: 10px 20px;
-            font-size: 16px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 12px;
+        }
+        .new-btn:hover { background-color: #238636; }
+        .search-input {
+            width: 100%;
+            padding: 8px 12px;
+            background-color: #262626;
+            border: 1px solid #3c3c3c;
+            border-radius: 6px;
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+        }
+        .search-input:focus { border-color: #58a6ff; }
+        
+        .note-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+        .note-item {
+            padding: 12px;
             border-radius: 6px;
             cursor: pointer;
-            margin-top: 10px;
+            margin-bottom: 6px;
+            border: 1px solid transparent;
+            transition: background 0.15s;
         }
-        button:hover { background-color: #218838; }
+        .note-item:hover { background-color: #252525; }
+        .note-item.active {
+            background-color: #263238;
+            border-color: #37474f;
+        }
+        .note-item-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+        .note-item-preview {
+            font-size: 12px;
+            color: #888888;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 右侧编辑区 */
+        .editor-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #121212;
+        }
+        .editor-toolbar {
+            padding: 12px 24px;
+            border-bottom: 1px solid #2c2c2c;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .title-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: bold;
+            outline: none;
+        }
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
         #status {
-            margin-left: 10px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
             font-size: 14px;
             font-weight: bold;
+            cursor: pointer;
+        }
+        .save-btn { background-color: #1f6feb; color: #ffffff; }
+        .save-btn:hover { background-color: #388bfd; }
+        .del-btn { background-color: #da3633; color: #ffffff; }
+        .del-btn:hover { background-color: #f85149; }
+
+        .content-input {
+            flex: 1;
+            width: 100%;
+            padding: 24px;
+            background-color: #121212;
+            color: #e6edf3;
+            border: none;
+            font-size: 16px;
+            line-height: 1.6;
+            resize: none;
+            outline: none;
+        }
+        .empty-state {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 16px;
+        }
+
+        /* 手机端自适应 */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; height: 35vh; border-right: none; border-bottom: 1px solid #2c2c2c; }
+            .editor-toolbar { padding: 10px 12px; flex-wrap: wrap; }
         }
     </style>
 </head>
 <body>
 
-    <h2>☁️ 我的多端同步云笔记</h2>
-    <textarea id="noteInput" placeholder="正在从云端加载笔记..."></textarea>
-    <br>
-    <button id="saveBtn" onclick="saveNote()">保存到云端</button>
-    <span id="status"></span>
+    <!-- 左侧列表 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <button class="new-btn" onclick="createNewNote()">+ 新建笔记</button>
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 搜索标题或内容..." oninput="renderList()">
+        </div>
+        <div id="noteList" class="note-list"></div>
+    </div>
+
+    <!-- 右侧编辑区 -->
+    <div class="editor-area" id="editorArea">
+        <div class="editor-toolbar">
+            <input type="text" id="titleInput" class="title-input" placeholder="输入笔记标题...">
+            <div class="toolbar-actions">
+                <span id="status"></span>
+                <button class="btn save-btn" onclick="saveCurrentNote()">保存 (Ctrl+S)</button>
+                <button class="btn del-btn" onclick="deleteCurrentNote()">删除</button>
+            </div>
+        </div>
+        <textarea id="contentInput" class="content-input" placeholder="在这里写下你的内容..."></textarea>
+    </div>
 
     <script>
         const SUPABASE_URL = 'https://jpbeqgozdghypkoihihc.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_cECxxB5TdK3Rjkuh6BokGw_Y6atSJjY';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let allNotes = [];
+        let currentNoteId = null;
 
         const statusEl = document.getElementById('status');
-        const inputEl = document.getElementById('noteInput');
-        let supabaseClient = null;
+        const titleInput = document.getElementById('titleInput');
+        const contentInput = document.getElementById('contentInput');
+        const noteListEl = document.getElementById('noteList');
+        const searchInput = document.getElementById('searchInput');
 
-        // 1. 安全初始化：防止 CDN 加载失败导致整个脚本死掉
-        try {
-            if (window.supabase) {
-                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-            } else {
-                statusEl.style.color = 'red';
-                statusEl.innerText = '初始化失败：Supabase 脚本未加载（可能是网络拦截了 jsdelivr）';
-            }
-        } catch (e) {
-            statusEl.style.color = 'red';
-            statusEl.innerText = '初始化报错：' + e.message;
+        function setStatus(text, color = '#888') {
+            statusEl.style.color = color;
+            statusEl.innerText = text;
         }
 
-        // 2. 加载笔记
-        async function loadNote() {
-            if (!supabaseClient) return;
-            try {
-                statusEl.style.color = '#666';
-                statusEl.innerText = '正在加载云端数据...';
+        // 1. 从云端加载所有笔记
+        async function fetchNotes() {
+            setStatus('正在同步云端...', '#e67e22');
+            const { data, error } = await supabaseClient
+                .from('notes')
+                .select('*')
+                .order('id', { ascending: false });
 
-                const { data, error } = await supabaseClient.from('notes').select('*').limit(1);
-                if (error) throw error;
-
-                if (data && data.length > 0) {
-                    inputEl.value = data[0].content || '';
-                } else {
-                    inputEl.value = '';
-                    inputEl.placeholder = '在这里输入你的第一条笔记...';
-                }
-                statusEl.innerText = '';
-            } catch (err) {
-                statusEl.style.color = 'red';
-                statusEl.innerText = '加载失败：' + err.message;
-                inputEl.placeholder = '加载失败，但你依然可以输入内容测试保存';
-            }
-        }
-
-        // 3. 保存笔记（绝对有反馈）
-        async function saveNote() {
-            // 第一时间给反馈，证明按钮已响应
-            statusEl.style.color = '#e67e22';
-            statusEl.innerText = '按钮已触发，正在连接云端...';
-
-            if (!supabaseClient) {
-                statusEl.style.color = 'red';
-                statusEl.innerText = '无法保存：数据库连接未建立（请检查网络是否能访问海外 CDN）';
+            if (error) {
+                setStatus('加载失败: ' + error.message, '#f85149');
                 return;
             }
 
-            const content = inputEl.value;
+            allNotes = data || [];
+            setStatus('');
+            renderList();
 
-            try {
-                const { data: existing, error: fetchErr } = await supabaseClient.from('notes').select('id').limit(1);
-                if (fetchErr) throw fetchErr;
-
-                let res;
-                if (existing && existing.length > 0) {
-                    res = await supabaseClient.from('notes').update({ content: content }).eq('id', existing[0].id);
-                } else {
-                    res = await supabaseClient.from('notes').insert([{ content: content }]);
-                }
-
-                if (res.error) throw res.error;
-
-                statusEl.style.color = '#28a745';
-                statusEl.innerText = '✅ 保存成功！已同步至云端。';
-                setTimeout(() => { statusEl.innerText = ''; }, 3000);
-            } catch (err) {
-                statusEl.style.color = 'red';
-                statusEl.innerText = '❌ 保存失败：' + err.message;
+            // 如果有笔记且当前没选中任何一篇，默认打开最新的一篇
+            if (allNotes.length > 0 && !currentNoteId) {
+                selectNote(allNotes[0].id);
+            } else if (allNotes.length === 0) {
+                createNewNote();
             }
         }
 
-        window.onload = loadNote;
+        // 2. 渲染左侧列表（支持搜索过滤）
+        function renderList() {
+            const keyword = searchInput.value.trim().toLowerCase();
+            noteListEl.innerHTML = '';
+
+            const filtered = allNotes.filter(note => {
+                const t = (note.title || '').toLowerCase();
+                const c = (note.content || '').toLowerCase();
+                return t.includes(keyword) || c.includes(keyword);
+            });
+
+            if (filtered.length === 0) {
+                noteListEl.innerHTML = '<div style="text-align:center;color:#666;padding:20px;font-size:13px;">没有找到匹配的笔记</div>';
+                return;
+            }
+
+            filtered.forEach(note => {
+                const div = document.createElement('div');
+                div.className = 'note-item' + (note.id === currentNoteId ? ' active' : '');
+                div.onclick = () => selectNote(note.id);
+
+                const title = note.title && note.title.trim() ? note.title : '无标题笔记';
+                const preview = note.content && note.content.trim() ? note.content : '（空内容）';
+
+                div.innerHTML = `
+                    <div class="note-item-title">${escapeHtml(title)}</div>
+                    <div class="note-item-preview">${escapeHtml(preview)}</div>
+                `;
+                noteListEl.appendChild(div);
+            });
+        }
+
+        // 3. 切换选中某篇笔记
+        function selectNote(id) {
+            const target = allNotes.find(n => n.id === id);
+            if (!target) return;
+            currentNoteId = id;
+            titleInput.value = target.title || '';
+            contentInput.value = target.content || '';
+            setStatus('');
+            renderList();
+        }
+
+        // 4. 新建笔记（直接插入云端并选中）
+        async function createNewNote() {
+            setStatus('正在新建...', '#e67e22');
+            const { data, error } = await supabaseClient
+                .from('notes')
+                .insert([{ title: '新笔记', content: '' }])
+                .select();
+
+            if (error) {
+                setStatus('新建失败: ' + error.message, '#f85149');
+                return;
+            }
+
+            if (data && data.length > 0) {
+                allNotes.unshift(data[0]);
+                selectNote(data[0].id);
+                titleInput.focus();
+                titleInput.select();
+                setStatus('已新建', '#3fb950');
+                setTimeout(() => setStatus(''), 1500);
+            }
+        }
+
+        // 5. 保存当前笔记
+        async function saveCurrentNote() {
+            if (!currentNoteId) return;
+            setStatus('保存中...', '#e67e22');
+
+            const newTitle = titleInput.value.trim() || '无标题笔记';
+            const newContent = contentInput.value;
+
+            const { error } = await supabaseClient
+                .from('notes')
+                .update({ title: newTitle, content: newContent })
+                .eq('id', currentNoteId);
+
+            if (error) {
+                setStatus('❌ 保存失败: ' + error.message, '#f85149');
+                return;
+            }
+
+            // 更新本地缓存数组并刷新左侧预览
+            const idx = allNotes.findIndex(n => n.id === currentNoteId);
+            if (idx !== -1) {
+                allNotes[idx].title = newTitle;
+                allNotes[idx].content = newContent;
+            }
+            renderList();
+            setStatus('✅ 已保存', '#3fb950');
+            setTimeout(() => setStatus(''), 2000);
+        }
+
+        // 6. 删除当前笔记
+        async function deleteCurrentNote() {
+            if (!currentNoteId) return;
+            if (!confirm('确定要永久删除这篇笔记吗？')) return;
+
+            setStatus('正在删除...', '#e67e22');
+            const { error } = await supabaseClient
+                .from('notes')
+                .delete()
+                .eq('id', currentNoteId);
+
+            if (error) {
+                setStatus('❌ 删除失败: ' + error.message, '#f85149');
+                return;
+            }
+
+            allNotes = allNotes.filter(n => n.id !== currentNoteId);
+            currentNoteId = null;
+            titleInput.value = '';
+            contentInput.value = '';
+            renderList();
+            setStatus('已删除', '#888');
+
+            if (allNotes.length > 0) {
+                selectNote(allNotes[0].id);
+            }
+        }
+
+        // 防止 HTML 特殊字符破坏列表显示
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // 监听 Ctrl+S / Cmd+S 快捷键直接保存
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                saveCurrentNote();
+            }
+        });
+
+        window.onload = fetchNotes;
     </script>
 </body>
 </html>
