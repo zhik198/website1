@@ -115,13 +115,15 @@
             overflow-y: auto;
             display: none;
         }
-        .view-home.active { display: block; }
+        .view-home.active { display: flex; flex-direction: column; }
 
         .home-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
+            gap: 16px;
+            flex-wrap: wrap;
         }
         .home-title {
             font-size: 20px;
@@ -130,7 +132,27 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            white-space: nowrap;
         }
+        
+        /* 搜索框样式 */
+        .home-search-input {
+            flex: 1;
+            max-width: 320px;
+            padding: 9px 14px;
+            background: rgba(10, 15, 30, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 9px;
+            color: #ffffff;
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .home-search-input:focus {
+            border-color: #00e5ff;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+        }
+
         .action-btn {
             padding: 9px 18px;
             background: linear-gradient(135deg, #00e5ff 0%, #0072ff 100%);
@@ -142,6 +164,7 @@
             cursor: pointer;
             transition: all 0.2s;
             box-shadow: 0 4px 15px rgba(0, 114, 255, 0.3);
+            white-space: nowrap;
         }
         .action-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 229, 255, 0.4); }
 
@@ -149,7 +172,13 @@
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
             gap: 16px;
+            overflow-y: auto;
+            flex: 1;
+            padding-bottom: 20px;
         }
+        .notes-grid::-webkit-scrollbar { width: 4px; }
+        .notes-grid::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+
         .note-card {
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(255, 255, 255, 0.06);
@@ -160,6 +189,7 @@
             display: flex;
             flex-direction: column;
             height: 140px;
+            position: relative;
         }
         .note-card:hover {
             background: rgba(255, 255, 255, 0.05);
@@ -167,15 +197,42 @@
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
         }
+        .note-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+            gap: 8px;
+        }
         .note-card-title {
             font-size: 15px;
             font-weight: 600;
             color: #ffffff;
-            margin-bottom: 8px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            flex: 1;
         }
+        /* 卡片快捷删除按钮 */
+        .card-del-btn {
+            background: transparent;
+            border: none;
+            color: #8b949e;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+        .note-card:hover .card-del-btn {
+            opacity: 1;
+        }
+        .card-del-btn:hover {
+            background: rgba(248, 81, 73, 0.2);
+            color: #f85149;
+        }
+
         .note-card-preview {
             font-size: 13px;
             color: #8b949e;
@@ -189,7 +246,7 @@
         .note-card-tip {
             font-size: 11px;
             color: #484f58;
-            margin-top: 8px;
+            margin-top: 4px;
             text-align: right;
         }
 
@@ -278,7 +335,7 @@
         <div class="tab-item active" onclick="switchView('home')" id="homeTab">
             <span>🏠 主页</span>
         </div>
-        <!-- 动态打开的笔记标签会渲染在这里 -->
+        <!-- 动态打开的笔记标签 -->
     </div>
 
     <!-- 2. 下方展示区 -->
@@ -288,6 +345,8 @@
         <div class="view-home active" id="homeView">
             <div class="home-header">
                 <div class="home-title">📂 你的云端笔记仓库</div>
+                <!-- 功能 1：主页实时搜索框 -->
+                <input type="text" id="homeSearchInput" class="home-search-input" placeholder="🔍 搜索笔记标题或内容..." oninput="renderHomeGrid()">
                 <button class="action-btn" onclick="createNewNote()">+ 新建笔记文件</button>
             </div>
             <div class="notes-grid" id="notesGrid">
@@ -315,9 +374,9 @@
         const SUPABASE_ANON_KEY = 'sb_publishable_cECxxB5TdK3Rjkuh6BokGw_Y6atSJjY';
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        let allNotes = [];          // 所有笔记数据
-        let openTabs = [];          // 当前打开的标签页 ID 数组
-        let currentTabId = 'home';  // 当前激活的视图 ('home' 或 笔记id)
+        let allNotes = [];          
+        let openTabs = [];          
+        let currentTabId = 'home';  
 
         const statusEl = document.getElementById('status');
         const titleInput = document.getElementById('titleInput');
@@ -327,6 +386,7 @@
         const homeView = document.getElementById('homeView');
         const editorView = document.getElementById('editorView');
         const homeTab = document.getElementById('homeTab');
+        const homeSearchInput = document.getElementById('homeSearchInput');
 
         function setStatus(text, color = '#8b949e', bg = 'rgba(255,255,255,0.04)') {
             statusEl.style.color = color;
@@ -334,7 +394,6 @@
             statusEl.innerText = text;
         }
 
-        // 初始化加载所有笔记
         async function fetchNotes() {
             setStatus('同步云端...', '#00e5ff', 'rgba(0,229,255,0.08)');
             const { data, error } = await supabaseClient
@@ -353,41 +412,76 @@
             renderTabs();
         }
 
-        // 渲染主页的卡片网格
+        // 渲染主页卡片（支持实时搜索过滤）
         function renderHomeGrid() {
             notesGrid.innerHTML = '';
-            if (allNotes.length === 0) {
-                notesGrid.innerHTML = '<div style="color:#484f58;grid-column:1/-1;text-align:center;padding:40px;">暂无笔记文件，点击右上角新建</div>';
+            const keyword = homeSearchInput.value.trim().toLowerCase();
+
+            const filteredNotes = allNotes.filter(note => {
+                const title = (note.title || '').toLowerCase();
+                const content = (note.content || '').toLowerCase();
+                return title.includes(keyword) || content.includes(keyword);
+            });
+
+            if (filteredNotes.length === 0) {
+                notesGrid.innerHTML = '<div style="color:#484f58;grid-column:1/-1;text-align:center;padding:40px;">没有找到匹配的笔记文件</div>';
                 return;
             }
 
-            allNotes.forEach(note => {
+            filteredNotes.forEach(note => {
                 const card = document.createElement('div');
                 card.className = 'note-card';
-                // 核心交互：单击选中提示，双击打开对应标签
-                card.ondblclick = () => openNoteTab(note.id);
-                card.onclick = () => {
-                    // 单击可高亮或直接双击体验更爽，这里做单击即打开
-                    openNoteTab(note.id);
-                };
+                card.onclick = () => openNoteTab(note.id);
 
                 const title = note.title && note.title.trim() ? note.title : '无标题文档';
                 const preview = note.content && note.content.trim() ? note.content : '空内容区域...';
 
                 card.innerHTML = `
-                    <div class="note-card-title">${escapeHtml(title)}</div>
+                    <div class="note-card-header">
+                        <div class="note-card-title">${escapeHtml(title)}</div>
+                        <!-- 功能 2：卡片快捷删除按钮 -->
+                        <button class="card-del-btn" onclick="quickDeleteNote(event, ${note.id})" title="快捷删除">🗑️ 删</button>
+                    </div>
                     <div class="note-card-preview">${escapeHtml(preview)}</div>
-                    <div class="note-card-tip">双击打开标签</div>
+                    <div class="note-card-tip">点击卡片打开标签</div>
                 `;
                 notesGrid.appendChild(card);
             });
         }
 
-        // 切换视图（主页 vs 编辑器）
+        // 功能 2 实现：主页卡片上的快捷删除函数
+        async function quickDeleteNote(e, id) {
+            e.stopPropagation(); // 阻止卡片的点击打开事件
+            if (!confirm('确认直接从云端销毁该条笔记？')) return;
+
+            const { error } = await supabaseClient
+                .from('notes')
+                .delete()
+                .eq('id', id);
+
+            if (error) {
+                alert('删除失败: ' + error.message);
+                return;
+            }
+
+            // 更新本地数据
+            allNotes = allNotes.filter(n => n.id !== id);
+            
+            // 如果该笔记当前正在上方标签页中打开，顺便把它关掉
+            if (openTabs.includes(id)) {
+                openTabs = openTabs.filter(tabId => tabId !== id);
+                if (currentTabId === id) {
+                    switchView('home');
+                }
+            }
+
+            renderHomeGrid();
+            renderTabs();
+        }
+
         function switchView(tabId) {
             currentTabId = tabId;
             
-            // 样式同步
             homeTab.classList.remove('active');
             document.querySelectorAll('.tab-item').forEach(el => {
                 if(el.id !== 'homeTab') el.classList.remove('active');
@@ -405,7 +499,6 @@
                 homeView.classList.remove('active');
                 editorView.classList.add('active');
                 
-                // 加载该笔记内容到编辑器
                 const note = allNotes.find(n => n.id === tabId);
                 if (note) {
                     titleInput.value = note.title || '';
@@ -415,7 +508,6 @@
             renderTabs();
         }
 
-        // 打开某个笔记的标签页
         function openNoteTab(id) {
             if (!openTabs.includes(id)) {
                 openTabs.push(id);
@@ -423,12 +515,10 @@
             switchView(id);
         }
 
-        // 关闭某个笔记标签
         function closeTab(e, id) {
-            e.stopPropagation(); // 阻止触发切换
+            e.stopPropagation(); 
             openTabs = openTabs.filter(tabId => tabId !== id);
             
-            // 如果关的是当前正在看的，切回主页
             if (currentTabId === id) {
                 if (openTabs.length > 0) {
                     switchView(openTabs[openTabs.length - 1]);
@@ -440,9 +530,7 @@
             }
         }
 
-        // 渲染上方选项条标签
         function renderTabs() {
-            // 保留主页标签，清理动态标签
             const existingTabs = tabsBar.querySelectorAll('.dynamic-tab');
             existingTabs.forEach(el => el.remove());
 
@@ -464,7 +552,6 @@
             });
         }
 
-        // 新建笔记
         async function createNewNote() {
             setStatus('正在创建...', '#00e5ff', 'rgba(0,229,255,0.08)');
             const { data, error } = await supabaseClient
@@ -480,23 +567,21 @@
             if (data && data.length > 0) {
                 allNotes.unshift(data[0]);
                 renderHomeGrid();
-                openNoteTab(data[0].id); // 自动在上方打开标签并进入编辑
+                openNoteTab(data[0].id); 
                 setStatus('就绪', '#3fb950', 'rgba(46,160,67,0.1)');
                 setTimeout(() => setStatus(''), 1500);
             }
         }
 
-        // 实时监听标题输入，动态同步标签文字
         function onTitleChanged() {
             if (currentTabId === 'home') return;
             const note = allNotes.find(n => n.id === currentTabId);
             if (note) {
                 note.title = titleInput.value;
-                renderTabs(); // 实时更新上方标签名
+                renderTabs(); 
             }
         }
 
-        // 保存当前笔记
         async function saveCurrentNote() {
             if (currentTabId === 'home') return;
             setStatus('正在同步...', '#00e5ff', 'rgba(0,229,255,0.08)');
@@ -524,7 +609,6 @@
             setTimeout(() => setStatus(''), 2000);
         }
 
-        // 删除当前笔记
         async function deleteCurrentNote() {
             if (currentTabId === 'home') return;
             if (!confirm('确认彻底销毁该条云端记录？')) return;
@@ -543,8 +627,6 @@
             }
 
             allNotes = allNotes.filter(n => n.id !== deleteId);
-            
-            // 关闭对应标签
             openTabs = openTabs.filter(id => id !== deleteId);
             switchView('home');
             renderHomeGrid();
@@ -557,7 +639,6 @@
             }[m]));
         }
 
-        // 快捷键 Ctrl+S 保存
         document.addEventListener('keydown', function(e) {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                 e.preventDefault();
