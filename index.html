@@ -3,78 +3,138 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>云端多端笔记本</title>
+    <title>Nexus Cloud - 赛博云端笔记</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
+        
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #121212;
-            color: #e0e0e0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            /* 背景加入微弱的科技感深色渐变与光晕基底 */
+            background: linear-gradient(135deg, #0a0f1d 0%, #050508 100%);
+            color: #f0f6fc;
             display: flex;
             height: 100vh;
             overflow: hidden;
+            position: relative;
+        }
+
+        /* 背景微光装饰球，烘托科技感 */
+        body::before {
+            content: '';
+            position: absolute;
+            top: -100px;
+            left: -100px;
+            width: 400px;
+            height: 400px;
+            background: rgba(0, 229, 255, 0.05);
+            filter: blur(120px);
+            border-radius: 50%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* 核心毛玻璃面板统一样式 */
+        .glass-panel {
+            background: rgba(20, 25, 40, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
         }
 
         /* 左侧边栏 */
         .sidebar {
-            width: 280px;
-            background-color: #1a1a1a;
-            border-right: 1px solid #2c2c2c;
+            width: 300px;
+            margin: 16px;
+            border-radius: 16px;
             display: flex;
             flex-direction: column;
             flex-shrink: 0;
+            z-index: 1;
+            overflow: hidden;
         }
+
         .sidebar-header {
-            padding: 16px;
-            border-bottom: 1px solid #2c2c2c;
+            padding: 20px 16px 16px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         }
+
+        .brand-title {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #00e5ff;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
         .new-btn {
             width: 100%;
-            padding: 10px;
-            background-color: #2ea043;
+            padding: 11px;
+            background: linear-gradient(135deg, #00e5ff 0%, #0072ff 100%);
             color: #ffffff;
             border: none;
-            border-radius: 6px;
-            font-size: 15px;
-            font-weight: bold;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(0, 114, 255, 0.3);
             margin-bottom: 12px;
         }
-        .new-btn:hover { background-color: #238636; }
+        .new-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 229, 255, 0.4);
+        }
+
         .search-input {
             width: 100%;
-            padding: 8px 12px;
-            background-color: #262626;
-            border: 1px solid #3c3c3c;
-            border-radius: 6px;
+            padding: 10px 14px;
+            background: rgba(10, 15, 30, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
             color: #ffffff;
-            font-size: 14px;
+            font-size: 13px;
             outline: none;
+            transition: all 0.2s;
         }
-        .search-input:focus { border-color: #58a6ff; }
-        
+        .search-input:focus {
+            border-color: #00e5ff;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+        }
+
         .note-list {
             flex: 1;
             overflow-y: auto;
-            padding: 8px;
-        }
-        .note-item {
             padding: 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-bottom: 6px;
-            border: 1px solid transparent;
-            transition: background 0.15s;
         }
-        .note-item:hover { background-color: #252525; }
+        .note-list::-webkit-scrollbar { width: 4px; }
+        .note-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+
+        .note-item {
+            padding: 12px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 8px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        .note-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.06);
+        }
         .note-item.active {
-            background-color: #263238;
-            border-color: #37474f;
+            background: rgba(0, 229, 255, 0.08);
+            border-color: rgba(0, 229, 255, 0.3);
+            box-shadow: inset 0 0 10px rgba(0, 229, 255, 0.05);
         }
         .note-item-title {
-            font-size: 15px;
-            font-weight: bold;
+            font-size: 14px;
+            font-weight: 600;
             color: #ffffff;
             white-space: nowrap;
             overflow: hidden;
@@ -83,109 +143,132 @@
         }
         .note-item-preview {
             font-size: 12px;
-            color: #888888;
+            color: #8b949e;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        /* 右侧编辑区 */
+        /* 右侧编辑工作区 */
         .editor-area {
             flex: 1;
+            margin: 16px 16px 16px 0;
+            border-radius: 16px;
             display: flex;
             flex-direction: column;
-            background-color: #121212;
+            z-index: 1;
+            overflow: hidden;
         }
+
         .editor-toolbar {
-            padding: 12px 24px;
-            border-bottom: 1px solid #2c2c2c;
+            padding: 16px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 16px;
         }
+
         .title-input {
             flex: 1;
             background: transparent;
             border: none;
             color: #ffffff;
             font-size: 20px;
-            font-weight: bold;
+            font-weight: 700;
             outline: none;
+            letter-spacing: 0.5px;
         }
+        .title-input::placeholder { color: #484f58; }
+
         .toolbar-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 14px;
         }
+
         #status {
-            font-size: 13px;
-            font-weight: bold;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.04);
         }
+
         .btn {
             padding: 8px 16px;
             border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: bold;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
             cursor: pointer;
+            transition: all 0.2s;
         }
-        .save-btn { background-color: #1f6feb; color: #ffffff; }
-        .save-btn:hover { background-color: #388bfd; }
-        .del-btn { background-color: #da3633; color: #ffffff; }
-        .del-btn:hover { background-color: #f85149; }
+        .save-btn {
+            background: rgba(46, 160, 67, 0.15);
+            color: #3fb950;
+            border: 1px solid rgba(46, 160, 67, 0.3);
+        }
+        .save-btn:hover {
+            background: rgba(46, 160, 67, 0.25);
+            border-color: rgba(46, 160, 67, 0.5);
+        }
+        
+        .del-btn {
+            background: rgba(248, 81, 73, 0.1);
+            color: #f85149;
+            border: 1px solid rgba(248, 81, 73, 0.2);
+        }
+        .del-btn:hover {
+            background: rgba(248, 81, 73, 0.2);
+        }
 
         .content-input {
             flex: 1;
             width: 100%;
             padding: 24px;
-            background-color: #121212;
+            background: transparent;
             color: #e6edf3;
             border: none;
-            font-size: 16px;
-            line-height: 1.6;
+            font-size: 15px;
+            line-height: 1.7;
             resize: none;
             outline: none;
+            font-family: inherit;
         }
-        .empty-state {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #666;
-            font-size: 16px;
-        }
+        .content-input::placeholder { color: #484f58; }
 
-        /* 手机端自适应 */
+        /* 移动端自适应 */
         @media (max-width: 768px) {
             body { flex-direction: column; }
-            .sidebar { width: 100%; height: 35vh; border-right: none; border-bottom: 1px solid #2c2c2c; }
-            .editor-toolbar { padding: 10px 12px; flex-wrap: wrap; }
+            .sidebar { width: auto; height: 32vh; margin: 12px; }
+            .editor-area { margin: 0 12px 12px 12px; height: 60vh; }
         }
     </style>
 </head>
 <body>
 
-    <!-- 左侧列表 -->
-    <div class="sidebar">
+    <!-- 左侧列表 (毛玻璃面板) -->
+    <div class="sidebar glass-panel">
         <div class="sidebar-header">
-            <button class="new-btn" onclick="createNewNote()">+ 新建笔记</button>
-            <input type="text" id="searchInput" class="search-input" placeholder="🔍 搜索标题或内容..." oninput="renderList()">
+            <div class="brand-title">🌐 Nexus Cloud</div>
+            <button class="new-btn" onclick="createNewNote()">+ 新建云端笔记</button>
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 检索全域笔记..." oninput="renderList()">
         </div>
         <div id="noteList" class="note-list"></div>
     </div>
 
-    <!-- 右侧编辑区 -->
-    <div class="editor-area" id="editorArea">
+    <!-- 右侧编辑区 (毛玻璃面板) -->
+    <div class="editor-area glass-panel" id="editorArea">
         <div class="editor-toolbar">
-            <input type="text" id="titleInput" class="title-input" placeholder="输入笔记标题...">
+            <input type="text" id="titleInput" class="title-input" placeholder="输入文档标题...">
             <div class="toolbar-actions">
                 <span id="status"></span>
                 <button class="btn save-btn" onclick="saveCurrentNote()">保存 (Ctrl+S)</button>
                 <button class="btn del-btn" onclick="deleteCurrentNote()">删除</button>
             </div>
         </div>
-        <textarea id="contentInput" class="content-input" placeholder="在这里写下你的内容..."></textarea>
+        <textarea id="contentInput" class="content-input" placeholder="在此处开始记录你的技术灵感与思想..."></textarea>
     </div>
 
     <script>
@@ -202,21 +285,21 @@
         const noteListEl = document.getElementById('noteList');
         const searchInput = document.getElementById('searchInput');
 
-        function setStatus(text, color = '#888') {
+        function setStatus(text, color = '#8b949e', bg = 'rgba(255,255,255,0.04)') {
             statusEl.style.color = color;
+            statusEl.style.background = bg;
             statusEl.innerText = text;
         }
 
-        // 1. 从云端加载所有笔记
         async function fetchNotes() {
-            setStatus('正在同步云端...', '#e67e22');
+            setStatus('同步云端...', '#00e5ff', 'rgba(0,229,255,0.08)');
             const { data, error } = await supabaseClient
                 .from('notes')
                 .select('*')
                 .order('id', { ascending: false });
 
             if (error) {
-                setStatus('加载失败: ' + error.message, '#f85149');
+                setStatus('同步异常', '#f85149', 'rgba(248,81,73,0.1)');
                 return;
             }
 
@@ -224,7 +307,6 @@
             setStatus('');
             renderList();
 
-            // 如果有笔记且当前没选中任何一篇，默认打开最新的一篇
             if (allNotes.length > 0 && !currentNoteId) {
                 selectNote(allNotes[0].id);
             } else if (allNotes.length === 0) {
@@ -232,7 +314,6 @@
             }
         }
 
-        // 2. 渲染左侧列表（支持搜索过滤）
         function renderList() {
             const keyword = searchInput.value.trim().toLowerCase();
             noteListEl.innerHTML = '';
@@ -244,7 +325,7 @@
             });
 
             if (filtered.length === 0) {
-                noteListEl.innerHTML = '<div style="text-align:center;color:#666;padding:20px;font-size:13px;">没有找到匹配的笔记</div>';
+                noteListEl.innerHTML = '<div style="text-align:center;color:#484f58;padding:24px;font-size:13px;">无匹配数据</div>';
                 return;
             }
 
@@ -253,8 +334,8 @@
                 div.className = 'note-item' + (note.id === currentNoteId ? ' active' : '');
                 div.onclick = () => selectNote(note.id);
 
-                const title = note.title && note.title.trim() ? note.title : '无标题笔记';
-                const preview = note.content && note.content.trim() ? note.content : '（空内容）';
+                const title = note.title && note.title.trim() ? note.title : '无标题文档';
+                const preview = note.content && note.content.trim() ? note.content : '空内容区域...';
 
                 div.innerHTML = `
                     <div class="note-item-title">${escapeHtml(title)}</div>
@@ -264,7 +345,6 @@
             });
         }
 
-        // 3. 切换选中某篇笔记
         function selectNote(id) {
             const target = allNotes.find(n => n.id === id);
             if (!target) return;
@@ -275,16 +355,15 @@
             renderList();
         }
 
-        // 4. 新建笔记（直接插入云端并选中）
         async function createNewNote() {
-            setStatus('正在新建...', '#e67e22');
+            setStatus('初始化...', '#00e5ff', 'rgba(0,229,255,0.08)');
             const { data, error } = await supabaseClient
                 .from('notes')
-                .insert([{ title: '新笔记', content: '' }])
+                .insert([{ title: '赛博新笔记', content: '' }])
                 .select();
 
             if (error) {
-                setStatus('新建失败: ' + error.message, '#f85149');
+                setStatus('创建失败', '#f85149', 'rgba(248,81,73,0.1)');
                 return;
             }
 
@@ -293,17 +372,16 @@
                 selectNote(data[0].id);
                 titleInput.focus();
                 titleInput.select();
-                setStatus('已新建', '#3fb950');
+                setStatus('就绪', '#3fb950', 'rgba(46,160,67,0.1)');
                 setTimeout(() => setStatus(''), 1500);
             }
         }
 
-        // 5. 保存当前笔记
         async function saveCurrentNote() {
             if (!currentNoteId) return;
-            setStatus('保存中...', '#e67e22');
+            setStatus('正在写入...', '#00e5ff', 'rgba(0,229,255,0.08)');
 
-            const newTitle = titleInput.value.trim() || '无标题笔记';
+            const newTitle = titleInput.value.trim() || '无标题文档';
             const newContent = contentInput.value;
 
             const { error } = await supabaseClient
@@ -312,34 +390,32 @@
                 .eq('id', currentNoteId);
 
             if (error) {
-                setStatus('❌ 保存失败: ' + error.message, '#f85149');
+                setStatus('保存失败', '#f85149', 'rgba(248,81,73,0.1)');
                 return;
             }
 
-            // 更新本地缓存数组并刷新左侧预览
             const idx = allNotes.findIndex(n => n.id === currentNoteId);
             if (idx !== -1) {
                 allNotes[idx].title = newTitle;
                 allNotes[idx].content = newContent;
             }
             renderList();
-            setStatus('✅ 已保存', '#3fb950');
+            setStatus('已同步云端', '#3fb950', 'rgba(46,160,67,0.1)');
             setTimeout(() => setStatus(''), 2000);
         }
 
-        // 6. 删除当前笔记
         async function deleteCurrentNote() {
             if (!currentNoteId) return;
-            if (!confirm('确定要永久删除这篇笔记吗？')) return;
+            if (!confirm('确认彻底销毁该条云端记录？')) return;
 
-            setStatus('正在删除...', '#e67e22');
+            setStatus('销毁中...', '#f85149', 'rgba(248,81,73,0.1)');
             const { error } = await supabaseClient
                 .from('notes')
                 .delete()
                 .eq('id', currentNoteId);
 
             if (error) {
-                setStatus('❌ 删除失败: ' + error.message, '#f85149');
+                setStatus('销毁失败', '#f85149', 'rgba(248,81,73,0.1)');
                 return;
             }
 
@@ -348,21 +424,19 @@
             titleInput.value = '';
             contentInput.value = '';
             renderList();
-            setStatus('已删除', '#888');
+            setStatus('已清除', '#8b949e');
 
             if (allNotes.length > 0) {
                 selectNote(allNotes[0].id);
             }
         }
 
-        // 防止 HTML 特殊字符破坏列表显示
         function escapeHtml(str) {
             return str.replace(/[&<>"']/g, m => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[m]));
         }
 
-        // 监听 Ctrl+S / Cmd+S 快捷键直接保存
         document.addEventListener('keydown', function(e) {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                 e.preventDefault();
