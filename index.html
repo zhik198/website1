@@ -10,7 +10,7 @@
         
         body {
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif;
-            background-color: #1e1e1f; /* macOS 经典深色模式底色 */
+            background-color: #121214; /* 外围留白背景：更深沉的 macOS 桌面级暗色 */
             color: #f5f5f7;
             display: flex;
             flex-direction: column;
@@ -22,8 +22,8 @@
         /* 1. 上方苹果风格选项条 (Tabs Bar) */
         .tabs-bar {
             height: 44px;
-            background-color: #2c2c2e;
-            border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+            background-color: #1c1c1e;
+            border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
             display: flex;
             align-items: center;
             padding: 0 16px;
@@ -56,7 +56,7 @@
             color: #f5f5f7;
         }
         .tab-item.active {
-            background-color: #3a3a3c;
+            background-color: #2c2c2e;
             color: #ffffff;
             border-color: rgba(255, 255, 255, 0.08);
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
@@ -82,7 +82,7 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            background-color: #1e1e1f;
+            background-color: #121214;
         }
 
         /* 视图 A：主页看板 (Home View) */
@@ -118,8 +118,8 @@
             width: 100%;
             height: 34px;
             padding: 0 14px 0 34px;
-            background-color: #2c2c2e;
-            border: 0.5px solid rgba(255, 255, 255, 0.1);
+            background-color: #1c1c1e;
+            border: 0.5px solid rgba(255, 255, 255, 0.08);
             border-radius: 8px;
             color: #f5f5f7;
             font-size: 13px;
@@ -127,7 +127,7 @@
             transition: all 0.2s;
         }
         .home-search-input:focus {
-            background-color: #1c1c1e;
+            background-color: #2c2c2e;
             border-color: #0a84ff;
             box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
         }
@@ -145,7 +145,7 @@
         .apple-btn {
             height: 34px;
             padding: 0 16px;
-            background-color: #0a84ff; /* 苹果系统蓝 */
+            background-color: #0a84ff;
             color: #ffffff;
             border: none;
             border-radius: 8px;
@@ -170,9 +170,8 @@
         .notes-grid::-webkit-scrollbar { width: 6px; }
         .notes-grid::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 3px; }
 
-        /* 卡片设计：细腻层次、悬停平滑上浮 */
         .note-card {
-            background-color: #2c2c2e;
+            background-color: #1c1c1e; /* 独立卡片背景色，与外围区分 */
             border: 0.5px solid rgba(255, 255, 255, 0.08);
             border-radius: 12px;
             padding: 18px;
@@ -182,13 +181,13 @@
             flex-direction: column;
             height: 150px;
             position: relative;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
         }
         .note-card:hover {
-            background-color: #333336;
+            background-color: #2c2c2e;
             border-color: rgba(255, 255, 255, 0.15);
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
         }
         .note-card-header {
             display: flex;
@@ -247,19 +246,35 @@
             display: none;
             flex-direction: column;
             overflow: hidden;
-            background-color: #1e1e1f;
+            background-color: #121214; /* 外围留白背景 */
+            padding: 24px 32px;        /* 关键：给四周留出呼吸留白空间 */
         }
         .view-editor.active { display: flex; }
 
+        /* 核心修改：让实际编辑区变成一张独立的、带轻微立体感的“云端信纸面板” */
+        .editor-paper-container {
+            flex: 1;
+            background-color: #1c1c1e; /* 实际编辑区的背景色：比外围 #121214 明显亮一档 */
+            border: 0.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); /* 纸张悬浮立体阴影 */
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
         .editor-toolbar {
             height: 56px;
-            padding: 0 32px;
-            border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+            padding: 0 28px;
+            border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            background-color: #252528;
+            background-color: #222225; /* 工具栏再做一层微调，质感更细腻 */
         }
         .title-input {
             flex: 1;
@@ -317,8 +332,6 @@
         .content-input {
             flex: 1;
             width: 100%;
-            max-width: 900px;
-            margin: 0 auto;
             padding: 32px;
             background: transparent;
             color: #f5f5f7;
@@ -360,17 +373,19 @@
             </div>
         </div>
 
-        <!-- 笔记编辑视图 -->
+        <!-- 笔记编辑视图（带有独立的“纸张容器”，与外围留白形成色彩层级差） -->
         <div class="view-editor" id="editorView">
-            <div class="editor-toolbar">
-                <input type="text" id="titleInput" class="title-input" placeholder="无标题笔记" oninput="onTitleChanged()">
-                <div class="toolbar-actions">
-                    <span id="status"></span>
-                    <button class="apple-btn-secondary" onclick="saveCurrentNote()">保存 (⌘S)</button>
-                    <button class="apple-btn-danger" onclick="deleteCurrentNote()">删除</button>
+            <div class="editor-paper-container">
+                <div class="editor-toolbar">
+                    <input type="text" id="titleInput" class="title-input" placeholder="无标题笔记" oninput="onTitleChanged()">
+                    <div class="toolbar-actions">
+                        <span id="status"></span>
+                        <button class="apple-btn-secondary" onclick="saveCurrentNote()">保存 (⌘S)</button>
+                        <button class="apple-btn-danger" onclick="deleteCurrentNote()">删除</button>
+                    </div>
                 </div>
+                <textarea id="contentInput" class="content-input" placeholder="开始输入内容..."></textarea>
             </div>
-            <textarea id="contentInput" class="content-input" placeholder="开始输入内容..."></textarea>
         </div>
 
     </div>
