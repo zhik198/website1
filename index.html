@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <title>我的云端在线笔记</title>
-    <!-- 引入 Supabase 官方 JS 库 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
@@ -37,8 +36,8 @@
         button:hover { background-color: #218838; }
         #status {
             margin-left: 10px;
-            color: green;
             font-size: 14px;
+            font-weight: bold;
         }
     </style>
 </head>
@@ -51,68 +50,83 @@
     <span id="status"></span>
 
     <script>
-        // 1. 已为你填好专属的 Supabase 配置
         const SUPABASE_URL = 'https://jpbeqgozdghypkoihihc.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_cECxxB5TdK3Rjkuh6BokGw_Y6atSJjY';
-
-        // 初始化 Supabase 客户端
         const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        // 2. 网页打开时，自动从 Supabase 云端加载最新笔记
+        const statusEl = document.getElementById('status');
+        const inputEl = document.getElementById('noteInput');
+
+        // 1. 加载笔记
         async function loadNote() {
-            const { data, error } = await supabase
-                .from('notes')
-                .select('*')
-                .order('id', { ascending: false })
-                .limit(1);
+            try {
+                statusEl.style.color = '#666';
+                statusEl.innerText = '正在加载云端数据...';
+                
+                const { data, error } = await supabase.from('notes').select('*').limit(1);
+                
+                if (error) throw error;
 
-            if (error) {
-                console.error('加载失败:', error);
-                document.getElementById('noteInput').placeholder = '加载云端笔记失败，请检查配置';
-                return;
-            }
-
-            if (data && data.length > 0) {
-                document.getElementById('noteInput').value = data[0].content;
-            } else {
-                document.getElementById('noteInput').value = '';
-                document.getElementById('noteInput').placeholder = '在这里输入你的第一条笔记...';
+                if (data && data.length > 0) {
+                    inputEl.value = data[0].content || '';
+                } else {
+                    inputEl.value = '';
+                    inputEl.placeholder = '在这里输入你的第一条笔记...';
+                }
+                statusEl.innerText = '';
+            } catch (err) {
+                console.error(err);
+                statusEl.style.color = 'red';
+                statusEl.innerText = '加载失败（网络异常）';
             }
         }
 
-        // 3. 点击保存按钮时，将内容写入 Supabase 云端
+        // 2. 保存笔记（带有强制超时反馈）
         async function saveNote() {
-            const content = document.getElementById('noteInput').value;
-            const status = document.getElementById('status');
-            
-            status.innerText = '正在保存...';
+            const content = inputEl.value;
+            statusEl.style.color = '#e67e22';
+            statusEl.innerText = '正在保存到云端...';
 
-            // 查询有没有旧数据，有就更新，没有就插入
-            const { data: existing } = await supabase.from('notes').select('id').limit(1);
+            // 设置一个 6 秒超时保护：防止网络卡死时按钮没反应
+            let isTimeout = false;
+            const timeoutPromise = new Promise((_, reject) => {
+                setTimeout(() => {
+                    isTimeout = true;
+                    reject(new Error('网络请求超时，请检查 Supabase 连接'));
+                }, 6000);
+            });
 
-            let error;
-            if (existing && existing.length > 0) {
-                // 更新现有记录
-                const res = await supabase.from('notes').update({ content: content }).eq('id', existing[0].id);
-                error = res.error;
-            } else {
-                // 插入新记录
-                const res = await supabase.from('notes').insert([{ content: content }]);
-                error = res.error;
-            }
+            try {
+                // 将数据库操作与超时进行竞争
+                const dbTask = (async () => {
+                    const { data: existing, error: fetchErr } = await supabase.from('notes').select('id').limit(1);
+                    if (fetchErr) throw fetchErr;
 
-            if (error) {
-                status.innerText = '保存失败！';
-                console.error(error);
-            } else {
-                status.innerText = '保存成功！已同步至云端。';
-                setTimeout(() => { status.innerText = ''; }, 2500);
+                    if (existing && existing.length > 0) {
+                        const { error: updateErr } = await supabase.from('notes').update({ content: content }).eq('id', existing[0].id);
+                        if (updateErr) throw updateErr;
+                    } else {
+                        const { error: insertErr } = await supabase.from('notes').insert([{ content: content }]);
+                        if (insertErr) throw insertErr;
+                    }
+                }()).catch(err => {
+                    if (!isTimeout) throw err;
+                });
+
+                await Promise.race([dbTask, timeoutPromise]);
+
+                statusEl.style.color = '#28a745';
+                statusEl.innerText = '保存成功！已同步至云端。';
+                setTimeout(() => { statusEl.innerText = ''; }, 3000);
+
+            } catch (err) {
+                console.error(err);
+                statusEl.style.color = 'red';
+                statusEl.innerText = '保存失败: ' + (err.message || '未知错误');
             }
         }
 
-        // 页面加载完毕执行读取
         window.onload = loadNote;
     </script>
-
 </body>
 </html>
