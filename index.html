@@ -4,19 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Notes - 极简云端笔记本</title>
+    <!-- 引入谷歌高颜值开源中文字体“思源黑体” (Noto Sans SC)，确保 Windows/Linux/Mac 字体完美统一 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif;
-            background-color: #121214; /* 外围留白背景：更深沉的 macOS 桌面级暗色 */
-            color: #f5f5f7;
+            /* 严格的苹果/现代高档字体栈：优先匹配苹果苹方、云端思源黑体、微软雅黑 */
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background-color: #121214; /* 外围留白环境底色 */
+            color: #e5e5ea; /* 使用柔和的高级灰白，消除暗色模式下纯白文字边缘发虚的问题 */
             display: flex;
             flex-direction: column;
             height: 100vh;
             overflow: hidden;
-            -webkit-font-smoothing: antialiased;
         }
 
         /* 1. 上方苹果风格选项条 (Tabs Bar) */
@@ -125,6 +128,7 @@
             font-size: 13px;
             outline: none;
             transition: all 0.2s;
+            font-family: inherit; /* 强制输入框同步全局精美字体 */
         }
         .home-search-input:focus {
             background-color: #2c2c2e;
@@ -155,6 +159,7 @@
             transition: all 0.15s;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
             white-space: nowrap;
+            font-family: inherit;
         }
         .apple-btn:hover { background-color: #0071e3; }
         .apple-btn:active { transform: scale(0.98); }
@@ -171,7 +176,7 @@
         .notes-grid::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 3px; }
 
         .note-card {
-            background-color: #1c1c1e; /* 独立卡片背景色，与外围区分 */
+            background-color: #1c1c1e;
             border: 0.5px solid rgba(255, 255, 255, 0.08);
             border-radius: 12px;
             padding: 18px;
@@ -216,6 +221,7 @@
             cursor: pointer;
             opacity: 0;
             transition: all 0.15s;
+            font-family: inherit;
         }
         .note-card:hover .card-del-btn { opacity: 1; }
         .card-del-btn:hover {
@@ -246,21 +252,21 @@
             display: none;
             flex-direction: column;
             overflow: hidden;
-            background-color: #121214; /* 外围留白背景 */
-            padding: 24px 32px;        /* 关键：给四周留出呼吸留白空间 */
+            background-color: #121214;
+            padding: 24px 32px;
         }
         .view-editor.active { display: flex; }
 
-        /* 核心修改：让实际编辑区变成一张独立的、带轻微立体感的“云端信纸面板” */
+        /* 独立的“纸张容器”，与外围留白形成色彩层级差 */
         .editor-paper-container {
             flex: 1;
-            background-color: #1c1c1e; /* 实际编辑区的背景色：比外围 #121214 明显亮一档 */
+            background-color: #1c1c1e;
             border: 0.5px solid rgba(255, 255, 255, 0.08);
             border-radius: 12px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); /* 纸张悬浮立体阴影 */
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
             max-width: 1000px;
             width: 100%;
             margin: 0 auto;
@@ -274,7 +280,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            background-color: #222225; /* 工具栏再做一层微调，质感更细腻 */
+            background-color: #222225;
         }
         .title-input {
             flex: 1;
@@ -285,6 +291,7 @@
             font-weight: 600;
             outline: none;
             letter-spacing: -0.3px;
+            font-family: inherit; /* 强制继承全局精美字体 */
         }
         .title-input::placeholder { color: #636366; }
 
@@ -312,6 +319,7 @@
             font-weight: 500;
             cursor: pointer;
             transition: all 0.15s;
+            font-family: inherit;
         }
         .apple-btn-secondary:hover { background-color: #48484a; }
 
@@ -326,6 +334,7 @@
             font-weight: 500;
             cursor: pointer;
             transition: all 0.15s;
+            font-family: inherit;
         }
         .apple-btn-danger:hover { background-color: rgba(255, 69, 58, 0.25); }
 
@@ -334,13 +343,14 @@
             width: 100%;
             padding: 32px;
             background: transparent;
-            color: #f5f5f7;
+            color: #e5e5ea;
             border: none;
             font-size: 15px;
-            line-height: 1.7;
+            line-height: 1.8;       /* 增加行高，中文呼吸感更强 */
+            letter-spacing: 0.3px;  /* 微调字间距，让中文彻底告别拥挤感 */
             resize: none;
             outline: none;
-            font-family: inherit;
+            font-family: inherit;     /* 关键：让 textarea 强制继承高颜值中文字体栈 */
         }
         .content-input::placeholder { color: #636366; }
     </style>
@@ -373,7 +383,7 @@
             </div>
         </div>
 
-        <!-- 笔记编辑视图（带有独立的“纸张容器”，与外围留白形成色彩层级差） -->
+        <!-- 笔记编辑视图 -->
         <div class="view-editor" id="editorView">
             <div class="editor-paper-container">
                 <div class="editor-toolbar">
