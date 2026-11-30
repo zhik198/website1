@@ -192,9 +192,13 @@
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
         }
         .note-card:hover {
-            border-color: rgba(10, 132, 255, 0.4); /* 悬停时透出高级科技蓝边框 */
+            background: linear-gradient(145deg, #242429 0%, #1a1a1f 100%);
+            border-color: rgba(255, 255, 255, 0.35);
             transform: translateY(-3px);
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(10, 132, 255, 0.1);
+            box-shadow: 
+                0 12px 32px rgba(0, 0, 0, 0.55), 
+                0 0 24px rgba(255, 255, 255, 0.12),
+                inset 0 0 12px rgba(255, 255, 255, 0.06);
         }
         .note-card-header {
             display: flex;
@@ -240,12 +244,20 @@
             -webkit-line-clamp: 3;
             -webkit-box-orient: vertical;
             line-height: 1.5;
+            transition: color 0.25s ease;
+        }
+        .note-card:hover .note-card-preview {
+            color: #b0b0b8;
         }
         .note-card-tip {
             font-size: 11px;
             color: #636366;
             margin-top: 4px;
             text-align: right;
+            transition: color 0.25s ease;
+        }
+        .note-card:hover .note-card-tip {
+            color: #8e8e93;
         }
 
         /* 视图 B：编辑器视图 (Editor View) */
