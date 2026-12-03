@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Notes - 极简云端笔记本</title>
-    <!-- 引入谷歌高颜值开源中文字体“思源黑体” (Noto Sans SC) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -12,17 +11,113 @@
         * { box-sizing: border-box; margin: 0; padding: 0; }
         
         body {
-            /* 引入抗锯齿，让文字在高分辨率暗色背景下边缘更锐利丝滑 */
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
-            background-color: #0d0d0f; /* 升级为更有呼吸感的深钛灰色背景 */
+            background-color: #0d0d0f;
             color: #e5e5ea; 
             display: flex;
             flex-direction: column;
             height: 100vh;
             overflow: hidden;
         }
+
+        /* ================= 新增：极简开场动画幕布 ================= */
+        #splashScreen {
+            position: fixed;
+            inset: 0;
+            background-color: #0d0d0f;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), 
+                        transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+                        visibility 0.55s;
+        }
+
+        /* 退场状态：微微放大并消散，营造空间纵深感 */
+        #splashScreen.fade-out {
+            opacity: 0;
+            transform: scale(1.04);
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .splash-logo-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            animation: logoReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .splash-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #242429 0%, #161619 100%);
+            border: 0.5px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* 纯 CSS 绘制极简笔记横线图标 */
+        .splash-icon::before {
+            content: '';
+            width: 24px;
+            height: 2px;
+            background: #ffffff;
+            border-radius: 2px;
+            box-shadow: 0 -7px 0 #8e8e93, 0 7px 0 #0a84ff;
+        }
+
+        .splash-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+        }
+
+        .splash-subtitle {
+            font-size: 12px;
+            color: #636366;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        @keyframes logoReveal {
+            0% {
+                opacity: 0;
+                transform: translateY(12px) scale(0.96);
+                filter: blur(4px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                filter: blur(0);
+            }
+        }
+
+        /* 主界面入场微动效 */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.15s,
+                        transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+        }
+        .app-container.ready {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        /* ========================================================== */
 
         /* 1. 上方苹果风格选项条 (Tabs Bar) */
         .tabs-bar {
@@ -177,7 +272,18 @@
         .notes-grid::-webkit-scrollbar { width: 6px; }
         .notes-grid::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 3px; }
 
-        /* 升级卡片：微光渐变背景与高级双层阴影 */
+        /* 升级卡片：增加错落上浮入场动画 */
+        @keyframes cardFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
         .note-card {
             background: linear-gradient(145deg, #18181c 0%, #131316 100%);
             border: 0.5px solid rgba(255, 255, 255, 0.08);
@@ -190,6 +296,8 @@
             height: 150px;
             position: relative;
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            /* 初始入场动画 */
+            animation: cardFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
         .note-card:hover {
             background: linear-gradient(145deg, #242429 0%, #1a1a1f 100%);
@@ -271,7 +379,6 @@
         }
         .view-editor.active { display: flex; }
 
-        /* 独立的纸张容器 */
         .editor-paper-container {
             flex: 1;
             background-color: #151518;
@@ -371,44 +478,56 @@
 </head>
 <body>
 
-    <!-- 1. 上方选项条 -->
-    <div class="tabs-bar" id="tabsBar">
-        <div class="tab-item active" onclick="switchView('home')" id="homeTab">
-            <span>🏠 主页</span>
+    <!-- 开场动画层 -->
+    <div id="splashScreen">
+        <div class="splash-logo-box">
+            <div class="splash-icon"></div>
+            <div class="splash-title">Notes</div>
+            <div class="splash-subtitle">Cloud Workspace</div>
         </div>
     </div>
 
-    <!-- 2. 下方展示区 -->
-    <div class="main-content-area">
-        
-        <!-- 主页看板视图 -->
-        <div class="view-home active" id="homeView">
-            <div class="home-header">
-                <div class="home-title">全部笔记</div>
-                <div class="home-search-wrapper">
-                    <span class="search-icon">🔍</span>
-                    <input type="text" id="homeSearchInput" class="home-search-input" placeholder="搜索标题或正文..." oninput="renderHomeGrid()">
-                </div>
-                <button class="apple-btn" onclick="createNewNote()">+ 新建笔记</button>
+    <!-- 主应用容器 -->
+    <div class="app-container" id="appContainer">
+        <!-- 1. 上方选项条 -->
+        <div class="tabs-bar" id="tabsBar">
+            <div class="tab-item active" onclick="switchView('home')" id="homeTab">
+                <span>🏠 主页</span>
             </div>
-            <div class="notes-grid" id="notesGrid"></div>
         </div>
 
-        <!-- 笔记编辑视图 -->
-        <div class="view-editor" id="editorView">
-            <div class="editor-paper-container">
-                <div class="editor-toolbar">
-                    <input type="text" id="titleInput" class="title-input" placeholder="无标题笔记" oninput="onTitleChanged()">
-                    <div class="toolbar-actions">
-                        <span id="status"></span>
-                        <button class="apple-btn-secondary" onclick="saveCurrentNote()">保存 (⌘S)</button>
-                        <button class="apple-btn-danger" onclick="deleteCurrentNote()">删除</button>
+        <!-- 2. 下方展示区 -->
+        <div class="main-content-area">
+            
+            <!-- 主页看板视图 -->
+            <div class="view-home active" id="homeView">
+                <div class="home-header">
+                    <div class="home-title">全部笔记</div>
+                    <div class="home-search-wrapper">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="homeSearchInput" class="home-search-input" placeholder="搜索标题或正文..." oninput="renderHomeGrid()">
                     </div>
+                    <button class="apple-btn" onclick="createNewNote()">+ 新建笔记</button>
                 </div>
-                <textarea id="contentInput" class="content-input" placeholder="开始输入内容..."></textarea>
+                <div class="notes-grid" id="notesGrid"></div>
             </div>
-        </div>
 
+            <!-- 笔记编辑视图 -->
+            <div class="view-editor" id="editorView">
+                <div class="editor-paper-container">
+                    <div class="editor-toolbar">
+                        <input type="text" id="titleInput" class="title-input" placeholder="无标题笔记" oninput="onTitleChanged()">
+                        <div class="toolbar-actions">
+                            <span id="status"></span>
+                            <button class="apple-btn-secondary" onclick="saveCurrentNote()">保存 (⌘S)</button>
+                            <button class="apple-btn-danger" onclick="deleteCurrentNote()">删除</button>
+                        </div>
+                    </div>
+                    <textarea id="contentInput" class="content-input" placeholder="开始输入内容..."></textarea>
+                </div>
+            </div>
+
+        </div>
     </div>
 
     <script>
@@ -419,6 +538,7 @@
         let allNotes = [];          
         let openTabs = [];          
         let currentTabId = 'home';  
+        let isFirstLoad = true; // 控制卡片错落动画只在首次加载触发
 
         const statusEl = document.getElementById('status');
         const titleInput = document.getElementById('titleInput');
@@ -429,28 +549,54 @@
         const editorView = document.getElementById('editorView');
         const homeTab = document.getElementById('homeTab');
         const homeSearchInput = document.getElementById('homeSearchInput');
+        const splashScreen = document.getElementById('splashScreen');
+        const appContainer = document.getElementById('appContainer');
 
         function setStatus(text, color = '#8e8e93') {
             statusEl.style.color = color;
             statusEl.innerText = text;
         }
 
+        // 优雅关闭开场动画
+        function dismissSplash() {
+            splashScreen.classList.add('fade-out');
+            appContainer.classList.add('ready');
+            // 动画结束后彻底移除 DOM 节省性能
+            setTimeout(() => {
+                if (splashScreen && splashScreen.parentNode) {
+                    splashScreen.remove();
+                }
+            }, 600);
+        }
+
         async function fetchNotes() {
+            const startTime = Date.now();
             setStatus('同步中...');
+            
             const { data, error } = await supabaseClient
                 .from('notes')
                 .select('*')
                 .order('id', { ascending: false });
 
-            if (error) {
-                setStatus('同步失败', '#ff453a');
-                return;
-            }
+            // 确保开场动画至少展示 650ms，避免网络太快导致画面一闪而过
+            const elapsed = Date.now() - startTime;
+            const minDisplayTime = 650;
+            const remainingTime = Math.max(0, minDisplayTime - elapsed);
 
-            allNotes = data || [];
-            setStatus('');
-            renderHomeGrid();
-            renderTabs();
+            setTimeout(() => {
+                if (error) {
+                    setStatus('同步失败', '#ff453a');
+                    dismissSplash();
+                    return;
+                }
+
+                allNotes = data || [];
+                setStatus('');
+                renderHomeGrid();
+                renderTabs();
+                dismissSplash();
+                isFirstLoad = false;
+            }, remainingTime);
         }
 
         function renderHomeGrid() {
@@ -468,10 +614,17 @@
                 return;
             }
 
-            filteredNotes.forEach(note => {
+            filteredNotes.forEach((note, index) => {
                 const card = document.createElement('div');
                 card.className = 'note-card';
                 card.onclick = () => openNoteTab(note.id);
+
+                // 仅在首次打开页面时，为前12张卡片添加错落入场延迟（每张间隔 35ms）
+                if (isFirstLoad && index < 12) {
+                    card.style.animationDelay = `${0.2 + index * 0.035}s`;
+                } else {
+                    card.style.animation = 'none';
+                }
 
                 const title = note.title && note.title.trim() ? note.title : '无标题';
                 const preview = note.content && note.content.trim() ? note.content : '空内容...';
