@@ -22,7 +22,7 @@
             overflow: hidden;
         }
 
-        /* ================= 新增：极简开场动画幕布 ================= */
+        /* 极简开场动画幕布 */
         #splashScreen {
             position: fixed;
             inset: 0;
@@ -37,7 +37,6 @@
                         visibility 0.55s;
         }
 
-        /* 退场状态：微微放大并消散，营造空间纵深感 */
         #splashScreen.fade-out {
             opacity: 0;
             transform: scale(1.04);
@@ -66,7 +65,6 @@
             position: relative;
         }
 
-        /* 纯 CSS 绘制极简笔记横线图标 */
         .splash-icon::before {
             content: '';
             width: 24px;
@@ -103,7 +101,6 @@
             }
         }
 
-        /* 主界面入场微动效 */
         .app-container {
             display: flex;
             flex-direction: column;
@@ -117,7 +114,6 @@
             opacity: 1;
             transform: translateY(0);
         }
-        /* ========================================================== */
 
         /* 1. 上方苹果风格选项条 (Tabs Bar) */
         .tabs-bar {
@@ -180,19 +176,30 @@
         .main-content-area {
             flex: 1;
             display: flex;
-            flex-direction: column;
+            position: relative; /* 为绝对定位的视图切换提供定位参考 */
             overflow: hidden;
             background-color: #0d0d0f;
         }
 
-        /* 视图 A：主页看板 (Home View) */
+        /* 视图 A：主页看板 (Home View) - 增加平滑过渡 */
         .view-home {
             flex: 1;
             padding: 32px 48px;
             overflow-y: auto;
-            display: none;
+            display: flex;
+            flex-direction: column;
+            position: absolute;
+            inset: 0;
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), 
+                        transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .view-home.active { display: flex; flex-direction: column; }
+        .view-home.hidden {
+            opacity: 0;
+            transform: scale(0.98);
+            pointer-events: none;
+        }
 
         .home-header {
             display: flex;
@@ -208,7 +215,6 @@
             letter-spacing: -0.5px;
         }
         
-        /* 苹果毛玻璃搜索框 */
         .home-search-wrapper {
             position: relative;
             flex: 1;
@@ -242,7 +248,6 @@
             pointer-events: none;
         }
 
-        /* 苹果风格系统按钮 */
         .apple-btn {
             height: 34px;
             padding: 0 16px;
@@ -272,7 +277,6 @@
         .notes-grid::-webkit-scrollbar { width: 6px; }
         .notes-grid::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 3px; }
 
-        /* 升级卡片：增加错落上浮入场动画 */
         @keyframes cardFadeUp {
             from {
                 opacity: 0;
@@ -296,7 +300,6 @@
             height: 150px;
             position: relative;
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-            /* 初始入场动画 */
             animation: cardFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
         .note-card:hover {
@@ -368,16 +371,27 @@
             color: #8e8e93;
         }
 
-        /* 视图 B：编辑器视图 (Editor View) */
+        /* 视图 B：编辑器视图 (Editor View) - 增加平滑过渡与微推镜头感 */
         .view-editor {
             flex: 1;
-            display: none;
+            display: flex;
             flex-direction: column;
             overflow: hidden;
             background-color: #0d0d0f;
             padding: 24px 32px;
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transform: scale(1.02);
+            pointer-events: none;
+            transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), 
+                        transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .view-editor.active { display: flex; }
+        .view-editor.active {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
 
         .editor-paper-container {
             flex: 1;
@@ -500,7 +514,7 @@
         <div class="main-content-area">
             
             <!-- 主页看板视图 -->
-            <div class="view-home active" id="homeView">
+            <div class="view-home" id="homeView">
                 <div class="home-header">
                     <div class="home-title">全部笔记</div>
                     <div class="home-search-wrapper">
@@ -538,7 +552,7 @@
         let allNotes = [];          
         let openTabs = [];          
         let currentTabId = 'home';  
-        let isFirstLoad = true; // 控制卡片错落动画只在首次加载触发
+        let isFirstLoad = true;
 
         const statusEl = document.getElementById('status');
         const titleInput = document.getElementById('titleInput');
@@ -557,11 +571,9 @@
             statusEl.innerText = text;
         }
 
-        // 优雅关闭开场动画
         function dismissSplash() {
             splashScreen.classList.add('fade-out');
             appContainer.classList.add('ready');
-            // 动画结束后彻底移除 DOM 节省性能
             setTimeout(() => {
                 if (splashScreen && splashScreen.parentNode) {
                     splashScreen.remove();
@@ -578,7 +590,6 @@
                 .select('*')
                 .order('id', { ascending: false });
 
-            // 确保开场动画至少展示 650ms，避免网络太快导致画面一闪而过
             const elapsed = Date.now() - startTime;
             const minDisplayTime = 650;
             const remainingTime = Math.max(0, minDisplayTime - elapsed);
@@ -619,7 +630,6 @@
                 card.className = 'note-card';
                 card.onclick = () => openNoteTab(note.id);
 
-                // 仅在首次打开页面时，为前12张卡片添加错落入场延迟（每张间隔 35ms）
                 if (isFirstLoad && index < 12) {
                     card.style.animationDelay = `${0.2 + index * 0.035}s`;
                 } else {
@@ -678,15 +688,15 @@
 
             if (tabId === 'home') {
                 homeTab.classList.add('active');
-                homeView.classList.add('active');
-                editorView.classList.remove('active');
+                homeView.classList.remove('hidden'); // 显示主页
+                editorView.classList.remove('active'); // 平滑退场编辑器
                 renderHomeGrid();
             } else {
                 const activeTabEl = document.getElementById('tab-' + tabId);
                 if (activeTabEl) activeTabEl.classList.add('active');
                 
-                homeView.classList.remove('active');
-                editorView.classList.add('active');
+                homeView.classList.add('hidden'); // 平滑淡出主页
+                editorView.classList.add('active'); // 平滑滑入编辑器
                 
                 const note = allNotes.find(n => n.id === tabId);
                 if (note) {
