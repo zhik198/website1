@@ -161,6 +161,73 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
 #notice { color:var(--warn); }
 .text-action { color:var(--accent); margin-left:9px; padding:4px; text-decoration:underline; text-underline-offset:4px; }
 
+/* 正文专用字体。标题、控件和导出签名沿用原字体。 */
+#contentInput,.note-card-preview {
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC",
+        "Helvetica Neue","Segoe UI Variable Text","Segoe UI","Noto Sans SC","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif;
+    font-optical-sizing:auto;
+    -moz-osx-font-smoothing:grayscale;
+}
+
+/* 按正文中的标签筛选 */
+.tag-summary { display:flex; gap:15px; align-items:flex-start; margin:-4px 0 20px; font-size:14px; }
+.tag-heading { flex:none; display:flex; align-items:center; gap:7px; height:36px; color:var(--muted); font-weight:500; }
+.tag-heading .icon { width:17px; height:17px; }
+.tag-filters { display:flex; flex-wrap:wrap; gap:8px; min-width:0; max-height:118px; overflow:auto; padding:2px; }
+.tag-chip { max-width:100%; height:32px; border-radius:10px; padding:0 9px 0 12px; gap:7px;
+    color:var(--body); background:var(--paper); border:1px solid var(--line); }
+.tag-chip span { overflow:hidden; text-overflow:ellipsis; }
+.tag-chip small { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+.tag-chip:hover { color:var(--accent); border-color:var(--art-line); }
+.tag-chip[aria-pressed=true] { color:var(--accent); border-color:transparent; background:var(--tint); font-weight:600; }
+.tag-chip[aria-pressed=true] small { color:inherit; }
+.tag-chip:focus-visible { outline-width:2px; outline-offset:0; }
+@media (max-width:690px) {
+    .tag-heading { display:none; }
+    .tag-summary { margin:-4px -2px 14px; font-size:13px; }
+    .tag-filters { gap:6px; max-height:112px; }
+    .tag-chip { padding:0 9px; gap:5px; }
+}
+
+/* 圆点图：网格和文字颜色只在本视图内切换。 */
+.note-sky {
+    --map-paper:#fafbfc; --map-line:rgba(64,87,110,.045);
+    --map-label:#596879; --map-ink:#20334a; --map-group:#647487;
+    grid-column:1/-1; position:relative; overflow:hidden; border-radius:17px;
+    border:1px solid var(--line); background-color:var(--map-paper);
+    background-image:linear-gradient(to right,var(--map-line) 1px,transparent 1px),
+        linear-gradient(to bottom,var(--map-line) 1px,transparent 1px);
+    background-size:36px 36px; background-position:center;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI","Noto Sans SC","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif;
+}
+:root[data-theme=dark] .note-sky {
+    --map-paper:#191d23; --map-line:rgba(207,221,235,.045);
+    --map-label:#afbbc8; --map-ink:#f0f2f6; --map-group:#a1acbc;
+}
+.note-star {
+    position:absolute; flex-direction:column; width:max-content; min-width:44px; min-height:44px;
+    max-width:min(42%,calc(138px + var(--scale) * 48px)); padding:0 2px; gap:0;
+    font-size:calc(12px + var(--scale) * 4px); font-weight:400; line-height:1.45;
+    color:var(--map-label); border-radius:9px; transition:none;
+}
+.note-star:active:not(:disabled) { transform:none; }
+.note-star:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+.note-dot {
+    width:var(--size); height:var(--size); flex:none; border-radius:50%;
+    background-color:var(--dot-color);
+    background-color:color-mix(in srgb,var(--dot-color) calc(72% + var(--scale) * 28%),var(--map-paper));
+}
+.star-name { margin-top:calc(6px + var(--scale) * 4px); max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.note-star[data-level="medium"] { font-weight:500; color:var(--body); }
+.note-star[data-level="large"] { font-weight:600; color:var(--map-ink); }
+.map-topic { margin-top:3px; font-size:12px; line-height:1.4; font-weight:400; color:var(--map-group);
+    max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+@media (max-width:690px) {
+    .note-sky { background-size:30px 30px; }
+    .note-star { font-size:calc(12px + var(--scale) * 2.5px); max-width:min(41%,137px); }
+    .note-dot { width:calc(var(--size) * .79); height:calc(var(--size) * .79); }
+}
+
 /* 笔记卡片 */
 .notes-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; padding-bottom:42px; }
 .note-card {
@@ -404,6 +471,12 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
       <symbol id="i-list" viewBox="0 0 24 24">
         <path d="M8.5 5H21M8.5 12H21M8.5 19H21M3 5h.9m-.9 7h.9m-.9 7h.9"/>
       </symbol>
+      <symbol id="i-stars" viewBox="0 0 24 24">
+        <circle cx="7.5" cy="8" r="5"/><circle cx="18" cy="6" r="2.5"/><circle cx="15.5" cy="17" r="4"/>
+      </symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24">
+        <path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7.2L21 12.3a1.7 1.7 0 0 1 0 2.4L14.7 21a1.7 1.7 0 0 1-2.4 0L3 11.7Z"/><circle cx="8" cy="8" r="1.4"/>
+      </symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
       <symbol id="i-image" viewBox="0 0 24 24">
         <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/>
@@ -633,10 +706,19 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
               <button id="listBtn" aria-label="列表视图" title="列表视图" onclick="chooseLayout('list')">
                 <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
               </button>
+              <button id="starsBtn" aria-label="圆点视图" title="圆点视图 · 正文越长，圆点越大" onclick="chooseLayout('stars')">
+                <svg class="icon" aria-hidden="true"><use href="#i-stars"/></svg>
+              </button>
             </div>
             <button class="primary" id="newNote" onclick="createNewNote()">
               <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新建笔记
             </button>
+          </div>
+          <div class="tag-summary" id="tagSummary" role="group" aria-label="标签汇总" hidden>
+            <span class="tag-heading" title="在笔记正文中输入 #英语 或 #数学 即可添加标签">
+              <svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>标签汇总
+            </span>
+            <div class="tag-filters" id="tagFilters"></div>
           </div>
           <div class="results" role="status" id="results" hidden></div>
           <div id="notice" role="status" hidden></div>
@@ -737,7 +819,8 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
         const mod = isMac ? '⌘' : 'Ctrl';
         const noteById = id => allNotes.find(note => note.id === id);
         const displayTitle = item => (item.title || '').trim() || '无标题';
-        const countText = text => Array.from((text || '').replace(/\s/g, '')).length.toLocaleString('zh-CN') + ' 字';
+        const textLength = text => Array.from((text || '').replace(/\s/g, '')).length;
+        const countText = text => textLength(text).toLocaleString('zh-CN') + ' 字';
         const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
         function pressed(id, active) { el(id).setAttribute('aria-pressed', String(active)); }
 
@@ -757,12 +840,17 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
             } else paint();
         }
 
+        let starsVisible = false;
         function chooseLayout(mode, persist = true) {
             const list = mode === 'list';
+            const wasStars = starsVisible;
+            starsVisible = mode === 'stars';
             notesGrid.classList.toggle('list', list);
-            pressed('gridBtn', !list);
+            pressed('gridBtn', !list && !starsVisible);
             pressed('listBtn', list);
+            pressed('starsBtn', starsVisible);
             if (persist) remember('layout', mode);
+            if (wasStars !== starsVisible) renderHomeGrid();
         }
 
         function renderDate() {
@@ -858,13 +946,288 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
             notesGrid.append(box);
         }
 
+        // 标签只从正文推导，不增加数据库字段。null 表示全部，空字符串保留给未分组。
+        let selectedTag = null;
+        const tagCache = new WeakMap();
+        let tagSummaryKey = '';
+
+        function tagsOf(note) {
+            const content = note.content || '';
+            const cached = tagCache.get(note);
+            if (cached?.content === content) return cached.tags;
+            const tags = new Set();
+            // 跳过网址中的锚点，兼容全角井号、相邻标签和中英文标点。
+            const pattern = /(?:https?:\/\/|www\.)[^\s，。；！？、]+|[#＃]([\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*(?:-[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*)*)/giu;
+            for (const match of content.matchAll(pattern)) {
+                if (match[1] && match[1] !== '未分组') tags.add(match[1].normalize());
+            }
+            tagCache.set(note, { content, tags });
+            return tags;
+        }
+
+        function selectTag(tag) {
+            selectedTag = tag;
+            renderHomeGrid();
+        }
+
+        function matchesTag(note) {
+            if (selectedTag === null) return true;
+            const tags = tagsOf(note);
+            return selectedTag === '' ? tags.size === 0 : tags.has(selectedTag);
+        }
+
+        function renderTagSummary() {
+            el('tagSummary').hidden = cloudState !== 'ready';
+            if (cloudState !== 'ready') return;
+            const counts = new Map();
+            let ungrouped = 0;
+            for (const note of allNotes) {
+                const tags = tagsOf(note);
+                if (!tags.size) ungrouped++;
+                for (const tag of tags) counts.set(tag, (counts.get(tag) || 0) + 1);
+            }
+            if (selectedTag && !counts.has(selectedTag)) selectedTag = null;
+            const rows = [[null, allNotes.length], ['', ungrouped], ...Array.from(counts).sort((a,b) => b[1] - a[1])];
+            const filters = el('tagFilters');
+            const key = JSON.stringify(rows);
+            if (key !== tagSummaryKey) {
+                tagSummaryKey = key;
+                const fragment = document.createDocumentFragment();
+                for (const [tag, count] of rows) {
+                    const name = tag === null ? '全部' : tag === '' ? '未分组' : '#' + tag;
+                    const button = document.createElement('button');
+                    button.className = 'tag-chip';
+                    button.title = name + ' · ' + count + ' 篇';
+                    button.setAttribute('aria-label', name + '，' + count + ' 篇');
+                    const label = document.createElement('span');
+                    label.textContent = name;
+                    const number = document.createElement('small');
+                    number.textContent = count;
+                    button.append(label, number);
+                    button.onclick = () => selectTag(tag);
+                    fragment.append(button);
+                }
+                filters.replaceChildren(fragment);
+            }
+            rows.forEach(([tag], i) => filters.children[i].setAttribute('aria-pressed', String(tag === selectedTag)));
+        }
+
+        // 圆点图只使用当前笔记，按主标签聚类。不同视图之间复用同一篇笔记的 ID。
+        const mapColors = ['#6486a7', '#b68c77', '#78978a', '#948ba7', '#ae995f', '#658f97', '#ae8290'];
+        const topicColors = new Map();
+        const skyLayouts = new WeakMap();
+
+        // 按群组实际占用面积分配空间。区域中心只用于引力，不绘制分区或连线。
+        function placeTopics(groups, left, top, width, height) {
+            if (groups.length === 1) {
+                const group = groups[0];
+                Object.assign(group, { x:left + width / 2, y:top + height / 2, width, height });
+                return;
+            }
+            const total = groups.reduce((sum, g) => sum + g.area, 0);
+            let split = 1, area = groups[0].area;
+            while (split + 1 < groups.length && area + groups[split].area / 2 < total / 2) {
+                area += groups[split++].area;
+            }
+            const horizontal = width > height * 1.15;
+            const dx = horizontal ? width * area / total : 0;
+            const dy = horizontal ? 0 : height * area / total;
+            placeTopics(groups.slice(0, split), left, top, dx || width, dy || height);
+            placeTopics(groups.slice(split), left + dx, top + dy, width - dx, height - dy);
+        }
+
+        // 在首次绘制前完成力导向排布。固定初始角度，返回主页时不随机跳动。
+        function positionStars(sky) {
+            const layout = skyLayouts.get(sky);
+            const width = sky.clientWidth;
+            if (!layout || !width || width === Number(sky.dataset.width)) return;
+            sky.dataset.width = width;
+            const { nodes, topics } = layout;
+            const groups = Array.from(topics.values());
+            const narrow = width < 560;
+            const pad = narrow ? 16 : Math.min(44, width * .041);
+            const inner = width - 2 * pad;
+            const gapX = narrow ? 21 : 40, gapY = narrow ? 26 : 40;
+            let area = 0, maxHeight = 0;
+            for (const group of groups) group.area = 0;
+            for (const n of nodes) n.button.style.width = '';
+            // 一次测量标题和圆点的完整点击范围，后续运算不再读写页面。
+            for (const n of nodes) {
+                const rect = n.button.getBoundingClientRect();
+                n.w = Math.ceil(rect.width);
+                n.h = Math.ceil(rect.height);
+                maxHeight = Math.max(maxHeight, n.h);
+                const space = (n.w + gapX) * (n.h + gapY);
+                area += space;
+                n.group.area += space;
+            }
+            const minimum = Math.max(300, Math.min(495, width * .42, 310 + nodes.length * 25));
+            const height = Math.ceil(Math.max(minimum, area / (inner * .64) + 2 * pad, maxHeight + 2 * pad));
+            groups.sort((a,b) => b.area - a.area);
+            placeTopics(groups, pad, pad, inner, height - 2 * pad);
+
+            groups.forEach((group, idx) => {
+                const count = group.nodes.length;
+                const angle = 2.4 * idx - .75;
+                const spread = count > 1 ? .45 : 0;
+                const offset = groups.length > 1 ? .095 : 0;
+                group.nodes.forEach((n, i) => {
+                    const theta = angle + i * 2.399963;
+                    const r = Math.sqrt(i / count) * spread;
+                    let x = group.x + group.width * (r * Math.cos(theta) + offset * Math.sin(angle));
+                    let y = group.y + group.height * (r * Math.sin(theta) + offset * Math.cos(angle));
+                    // 两篇笔记成对摆放，避免单个大圆占据画面中线。
+                    if (nodes.length === 2) {
+                        const side = n === nodes[0] ? -1 : 1;
+                        x = width / 2 + side * (narrow ? .18 : .16) * inner;
+                        y = height / 2 + side * (narrow ? .19 : .105) * (height - 2 * pad);
+                    }
+                    // 次标签向相关群组轻拉，笔记始终只出现一次。
+                    let dx = 0, dy = 0, links = 0;
+                    for (const tag of n.tags) {
+                        const other = topics.get(tag);
+                        if (!other || other === group) continue;
+                        dx += other.x - group.x;
+                        dy += other.y - group.y;
+                        links++;
+                    }
+                    if (links && nodes.length > 2) {
+                        x += Math.max(-group.width * .23, Math.min(group.width * .23, dx / links * .2));
+                        y += Math.max(-group.height * .23, Math.min(group.height * .23, dy / links * .2));
+                    }
+                    n.x = n.targetX = x;
+                    n.y = n.targetY = y;
+                });
+            });
+
+            // 群组向心力、邻近节点斥力与矩形碰撞约束。按纵坐标扫描，跳过相距较远的圆点。
+            const order = nodes.slice();
+            const steps = nodes.length > 250 ? 32 : 48;
+            const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+            for (let step = 0; step < steps; step++) {
+                const pull = .095 * Math.max(0, 1 - step / (steps - 10));
+                for (const n of nodes) {
+                    n.x += (n.targetX - n.x + .16 * (n.group.x - n.x)) * pull;
+                    n.y += (n.targetY - n.y + .16 * (n.group.y - n.y)) * pull;
+                }
+                order.sort((a,b) => a.y - b.y);
+                for (let i = 0; i < order.length; i++) {
+                    const a = order[i];
+                    for (let j = i + 1; j < order.length; j++) {
+                        const b = order[j];
+                        const dx = b.x - a.x, dy = b.y - a.y;
+                        if (dy > maxHeight + 130) break;
+                        const rx = (a.w + b.w) / 2, ry = (a.h + b.h) / 2;
+                        const separation = a.group === b.group ? 0 : narrow ? 18 : 52;
+                        const sx = rx + gapX + separation, sy = ry + gapY + separation;
+                        if (Math.abs(dx) > sx || Math.abs(dy) > sy) continue;
+                        const d = Math.hypot(dx / sx, dy / sy);
+                        let fx = 0, fy = 0;
+                        if (d < 1 && d > 0) {
+                            const strength = .32 * (1 / d - 1);
+                            fx = dx * strength;
+                            fy = dy * strength;
+                        }
+                        const ox = rx + 15 - Math.abs(dx), oy = ry + 18 - Math.abs(dy);
+                        if (ox > 0 && oy > 0) {
+                            if (ox < oy && a.w + b.w + 15 <= inner) fx = Math.sign(dx || 1) * ox * .53;
+                            else fy = Math.sign(dy || 1) * oy * .53;
+                        }
+                        a.x -= fx; a.y -= fy;
+                        b.x += fx; b.y += fy;
+                    }
+                }
+                for (const n of nodes) {
+                    n.x = clamp(n.x, pad + n.w / 2, width - pad - n.w / 2);
+                    n.y = clamp(n.y, pad + n.h / 2, height - pad - n.h / 2);
+                }
+            }
+
+            // 极窄屏或超长标题仍有冲突时，向下扩展画布，保留每篇笔记的点击范围。
+            let bottom = height;
+            order.sort((a,b) => a.y - b.y);
+            const nearby = [];
+            for (const n of order) {
+                const x = Math.round(n.x - n.w / 2);
+                let y = Math.round(n.y - n.h / 2);
+                for (let k = nearby.length - 1; k >= 0; k--) {
+                    const p = nearby[k];
+                    if (p.bottom + 14 < n.y - maxHeight / 2) { nearby.splice(k, 1); continue; }
+                    if (p.right + 12 > x && x + n.w + 12 > p.left) y = Math.max(y, p.bottom + 14);
+                }
+                nearby.push({left:x, right:x + n.w, bottom:y + n.h});
+                bottom = Math.max(bottom, y + n.h + pad);
+                Object.assign(n.button.style, {left:x + 'px', top:y + 'px', width:n.w + 'px'});
+            }
+            sky.style.height = Math.ceil(bottom + 2) + 'px';
+        }
+
+        const skyObserver = new ResizeObserver(entries => {
+            for (const { target } of entries) positionStars(target);
+        });
+
+        function renderStars(notes) {
+            const sky = document.createElement('div');
+            sky.className = 'note-sky';
+            sky.setAttribute('role', 'group');
+            sky.setAttribute('aria-label', '笔记圆点图，按标签聚集。正文越长，圆点越大。点击圆点打开笔记。');
+            const topics = new Map(), nodes = [];
+            for (const note of allNotes) {
+                for (const tag of tagsOf(note)) {
+                    if (!topicColors.has(tag)) topicColors.set(tag, mapColors[topicColors.size % mapColors.length]);
+                }
+            }
+            for (const note of notes) {
+                const button = document.createElement('button');
+                const length = textLength(note.content);
+                const title = displayTitle(note);
+                const tags = tagsOf(note);
+                const topic = selectedTag ?? tags.values().next().value ?? '';
+                if (!topics.has(topic)) topics.set(topic, { topic, nodes:[] });
+                const group = topics.get(topic);
+                const node = { button, tags, length, group };
+                group.nodes.push(node);
+                nodes.push(node);
+                // 固定比例尺，筛选或切换明暗主题时不会改变同一篇笔记的大小。
+                const scale = 1 - 1 / (1 + Math.pow(length / 600, .65));
+                const size = 12 + 108 * scale;
+                button.className = 'note-star';
+                button.dataset.level = scale > .58 ? 'large' : scale > .24 ? 'medium' : 'small';
+                button.style.setProperty('--scale', scale);
+                button.style.setProperty('--size', size + 'px');
+                button.style.setProperty('--dot-color', topicColors.get(topic) || (topicColors.size ? '#919ba8' : '#7089a3'));
+                const label = tags.size ? Array.from(tags, tag => '#' + tag).join('  ') : '未分组';
+                button.title = title + ' · ' + (dirty.has(note.id) ? '未保存 · ' : '') +
+                    length.toLocaleString('zh-CN') + ' 字 · ' + label;
+                button.setAttribute('aria-label', button.title);
+                button.innerHTML = '<span class="note-dot" aria-hidden="true"></span><span class="star-name"></span>';
+                button.lastElementChild.textContent = title;
+                button.onclick = () => openNoteTab(note.id);
+                sky.append(button);
+            }
+            for (const group of topics.values()) {
+                group.nodes.sort((a,b) => b.length - a.length);
+                if (topics.size < 2 || group.nodes.length < 2) continue;
+                const caption = document.createElement('span');
+                caption.className = 'map-topic';
+                caption.textContent = group.topic ? '#' + group.topic : '未分组';
+                group.nodes[0].button.append(caption);
+            }
+            skyLayouts.set(sky, { nodes, topics });
+            notesGrid.append(sky);
+            positionStars(sky);
+            skyObserver.observe(sky);
+        }
+
         function renderHomeGrid() {
+            skyObserver.disconnect();
             notesGrid.replaceChildren();
+            renderTagSummary();
             const keyword = homeSearchInput.value.trim().toLowerCase();
-            const filtered = allNotes.filter(note =>
+            const filtered = allNotes.filter(note => matchesTag(note) && (
                 (note.title || '').toLowerCase().includes(keyword) ||
                 (note.content || '').toLowerCase().includes(keyword)
-            );
+            ));
             el('noteCount').textContent = '共 ' + allNotes.length + ' 篇';
             el('clearSearch').hidden = !homeSearchInput.value;
             el('searchHint').hidden = !!homeSearchInput.value;
@@ -880,7 +1243,13 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
             }
             if (!filtered.length) {
                 if (keyword) emptyState('没有找到匹配的笔记', '试试其他标题或正文关键词。', '清空搜索', resetSearch);
+                else if (selectedTag === '' && allNotes.length)
+                    emptyState('没有未分组的笔记', '所有笔记都已添加标签。', '查看全部', () => selectTag(null));
                 else emptyState('还没有笔记', '点击「新建笔记」，写下你的第一个想法。');
+                return;
+            }
+            if (starsVisible) {
+                renderStars(filtered);
                 return;
             }
             const fragment = document.createDocumentFragment();
@@ -989,6 +1358,7 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
                 if (error || !data?.[0]) throw error || new Error();
                 allNotes.unshift(data[0]);
                 homeSearchInput.value = '';
+                selectedTag = null;
                 homeView.scrollTop = 0;
                 openNoteTab(data[0].id);
                 titleInput.focus();
@@ -1131,7 +1501,7 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
 
                 const body =
                     '400 48px ' +
-                    getComputedStyle(document.body).fontFamily;
+                    getComputedStyle(contentInput).fontFamily;
 
                 const titleLineHeight = 115;
 
