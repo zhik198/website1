@@ -228,6 +228,30 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
     .note-dot { width:calc(var(--size) * .79); height:calc(var(--size) * .79); }
 }
 
+/* 圆点视图内的无限画布与缩放工具 */
+.note-sky {
+    --grid-unit:36px; overflow:clip; touch-action:none; cursor:grab;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+.map-plane { position:absolute; inset:0; transform-origin:0 0; pointer-events:none; }
+.map-plane .note-star { pointer-events:auto; touch-action:none; }
+.note-sky.is-dragging,.note-sky.is-dragging .note-star { cursor:grabbing; }
+.map-zoom {
+    position:absolute; z-index:2; top:11px; right:12px; display:flex; align-items:center;
+    border:1px solid var(--line); border-radius:10px; background:var(--paper);
+    color:var(--body); cursor:default;
+}
+.map-zoom button { height:31px; width:32px; border-radius:9px; font-size:18px; line-height:1; transition:none; }
+.map-zoom .map-ratio { width:50px; font-size:12px; font-variant-numeric:tabular-nums; }
+.map-zoom button:hover { color:var(--accent); background:var(--subtle); }
+.map-zoom button:focus-visible { outline-offset:-2px; }
+.map-zoom button:active:not(:disabled) { transform:none; }
+@media (max-width:690px) {
+    .note-sky { --grid-unit:30px; }
+    .map-zoom { top:9px; right:9px; }
+    .map-zoom button { height:34px; width:35px; }
+}
+
 /* 笔记卡片 */
 .notes-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; padding-bottom:42px; }
 .note-card {
@@ -1017,6 +1041,212 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
         const topicColors = new Map();
         const skyLayouts = new WeakMap();
 
+        // 画布状态只保留在当前页面。进入编辑器再返回时，保留缩放、视角和拖动位置。
+        const mapViews = new Map();
+
+        function setupMap(sky, plane, nodes) {
+            const key = JSON.stringify([selectedTag, homeSearchInput.value.trim().toLowerCase()]);
+            const view = mapViews.get(key) || { x:0, y:0, zoom:1, offsets:new Map() };
+            const byButton = new Map(nodes.map(n => [n.button, n]));
+            const controls = document.createElement('div');
+            controls.className = 'map-zoom';
+            controls.setAttribute('role','group');
+            controls.setAttribute('aria-label','画布缩放');
+            controls.innerHTML = `
+                <button type="button" title="缩小" aria-label="缩小">−</button>
+                <button type="button" class="map-ratio" title="显示全部圆点" aria-label="显示全部圆点">100%</button>
+                <button type="button" title="放大" aria-label="放大">+</button>`;
+            sky.append(controls);
+            const [minus, ratio, plus] = controls.children;
+            let unit, contentWidth, contentHeight, topGap, minZoom;
+
+            function paint() {
+                const { x, y, zoom } = view;
+                plane.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')';
+                // 网格跟随同一坐标系平移和缩放，缩得很小时隔几格绘制一条线。
+                const pitch = unit * zoom;
+                const step = pitch * 2 ** Math.max(0, Math.ceil(Math.log2(14 / pitch)));
+                const gx = x + (contentWidth - unit) * zoom / 2;
+                const gy = y + (contentHeight - unit) * zoom / 2;
+                sky.style.backgroundSize = step + 'px ' + step + 'px';
+                sky.style.backgroundPosition = (gx % step) + 'px ' + (gy % step) + 'px';
+                const percent = Math.round(zoom * 100) + '%';
+                if (ratio.textContent !== percent) ratio.textContent = percent;
+            }
+
+            function fit() {
+                let left = 0, top = 0, right = contentWidth, bottom = contentHeight;
+                for (const n of nodes) {
+                    const shift = view.offsets.get(n.id);
+                    if (!shift) continue;
+                    left = Math.min(left, n.left + shift.x - 18);
+                    right = Math.max(right, n.left + shift.x + n.w + 18);
+                    top = Math.min(top, n.top + shift.y - 48);
+                    bottom = Math.max(bottom, n.top + shift.y + n.h + 18);
+                }
+                const w = sky.clientWidth, h = sky.clientHeight - topGap;
+                view.zoom = Math.min(1, w / (right - left), h / (bottom - top));
+                view.x = (w - (right + left) * view.zoom) / 2;
+                view.y = topGap + (h - (bottom + top) * view.zoom) / 2;
+                minZoom = Math.min(.05, view.zoom);
+                paint();
+            }
+
+            function moveNote(n, x, y) {
+                n.button.style.left = n.left + x + 'px';
+                n.button.style.top = n.top + y + 'px';
+            }
+
+            // 落点被其他笔记占用时，只把拖动的圆点移到邻近空位，避免遮住标题。
+            function settle(n) {
+                const shift = view.offsets.get(n.id);
+                if (!shift) return;
+                const x = n.left + shift.x, y = n.top + shift.y;
+                function obstacle(u, v) {
+                    for (const other of nodes) {
+                        if (n === other) continue;
+                        const delta = view.offsets.get(other.id);
+                        const left = other.left + (delta?.x || 0) - 8;
+                        const top = other.top + (delta?.y || 0) - 8;
+                        const right = left + other.w + 16, bottom = top + other.h + 16;
+                        if (u < right && u + n.w > left && v < bottom && v + n.h > top)
+                            return {left, right, top, bottom};
+                    }
+                }
+                const hit = obstacle(x, y);
+                if (hit) {
+                    let best = Infinity;
+                    for (const direction of ['top', 'bottom', 'left', 'right']) {
+                        let u = x, v = y, block = hit;
+                        while (block) {
+                            if (direction === 'left') u = Math.floor(block.left) - n.w;
+                            if (direction === 'right') u = Math.ceil(block.right);
+                            if (direction === 'top') v = Math.floor(block.top) - n.h;
+                            if (direction === 'bottom') v = Math.ceil(block.bottom);
+                            if (Math.abs(u - x) + Math.abs(v - y) >= best) break;
+                            block = obstacle(u, v);
+                        }
+                        if (!block) {
+                            best = Math.abs(u - x) + Math.abs(v - y);
+                            shift.x = u - n.left;
+                            shift.y = v - n.top;
+                        }
+                    }
+                }
+                moveNote(n, shift.x, shift.y);
+            }
+
+            function resize(w, h, gap) {
+                contentWidth = w;
+                contentHeight = h;
+                topGap = gap;
+                unit = parseFloat(getComputedStyle(sky).getPropertyValue('--grid-unit'));
+                if (view.offsets.size) nodes.forEach(settle);
+                if (view.width !== sky.clientWidth || view.height !== sky.clientHeight) fit();
+                else {
+                    minZoom = Math.min(.05, view.zoom);
+                    paint();
+                }
+                view.width = sky.clientWidth;
+                view.height = sky.clientHeight;
+            }
+
+            // 让手势中心下的世界坐标始终跟随鼠标或双指中点。
+            function zoomAt(factor, x, y, dx = 0, dy = 0) {
+                const next = Math.min(8, Math.max(minZoom, view.zoom * factor));
+                const k = next / view.zoom;
+                view.x = x + dx - (x - view.x) * k;
+                view.y = y + dy - (y - view.y) * k;
+                view.zoom = next;
+                mapViews.set(key, view);
+                paint();
+            }
+
+            const zoomCenter = factor => zoomAt(factor, sky.clientWidth / 2, sky.clientHeight / 2);
+            minus.onclick = () => zoomCenter(1 / 1.25);
+            plus.onclick = () => zoomCenter(1.25);
+            ratio.onclick = fit;
+            function localPoint(e) {
+                const r = sky.getBoundingClientRect();
+                return { x:e.clientX - r.left - sky.clientLeft, y:e.clientY - r.top - sky.clientTop };
+            }
+            sky.addEventListener('wheel', e => {
+                if (!e.deltaY) return;
+                e.preventDefault();
+                const p = localPoint(e);
+                const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? sky.clientHeight : 1);
+                const amount = Math.max(-1, Math.min(1, -delta * (e.ctrlKey ? .01 : .002)));
+                zoomAt(Math.exp(amount), p.x, p.y);
+            }, { passive:false });
+
+            const pointers = new Map();
+            let dragged = null, moved = false;
+            function finishDrag() {
+                if (dragged && moved) {
+                    dragged.button.style.zIndex = '';
+                    settle(dragged);
+                }
+                dragged = null;
+            }
+            sky.addEventListener('pointerdown', e => {
+                if (controls.contains(e.target) || e.button !== 0 || pointers.size >= 2) return;
+                const button = e.target.closest('.note-star');
+                (button || sky).setPointerCapture(e.pointerId);
+                pointers.set(e.pointerId, localPoint(e));
+                if (pointers.size === 1) {
+                    moved = false;
+                    dragged = byButton.get(button);
+                } else {
+                    finishDrag();
+                    moved = true;
+                }
+            });
+
+            sky.addEventListener('pointermove', e => {
+                const prev = pointers.get(e.pointerId);
+                if (!prev) return;
+                const p = localPoint(e);
+                const dx = p.x - prev.x, dy = p.y - prev.y;
+                if (!moved && Math.hypot(dx, dy) < (e.pointerType === 'touch' ? 7 : 4)) return;
+                moved = true;
+                sky.classList.add('is-dragging');
+                if (pointers.size === 2) {
+                    const [a, b] = pointers.values();
+                    const other = a === prev ? b : a;
+                    const dist = q => Math.max(2, Math.hypot(q.x - other.x, q.y - other.y));
+                    zoomAt(dist(p) / dist(prev), (prev.x + other.x) / 2, (prev.y + other.y) / 2, dx / 2, dy / 2);
+                } else if (dragged) {
+                    dragged.button.style.zIndex = '1';
+                    const shift = view.offsets.get(dragged.id) || { x:0, y:0 };
+                    shift.x += dx / view.zoom;
+                    shift.y += dy / view.zoom;
+                    view.offsets.set(dragged.id, shift);
+                    mapViews.set(key, view);
+                    moveNote(dragged, shift.x, shift.y);
+                } else {
+                    view.x += dx;
+                    view.y += dy;
+                    mapViews.set(key, view);
+                    paint();
+                }
+                pointers.set(e.pointerId, p);
+            });
+
+            function release(e) {
+                if (!pointers.delete(e.pointerId)) return;
+                finishDrag();
+                if (!pointers.size) sky.classList.remove('is-dragging');
+            }
+            for (const name of ['pointerup','pointercancel','lostpointercapture']) sky.addEventListener(name, release);
+            sky.addEventListener('click', e => {
+                if (moved && e.detail && !controls.contains(e.target)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }, true);
+            return { resize };
+        }
+
         // 按群组实际占用面积分配空间。区域中心只用于引力，不绘制分区或连线。
         function placeTopics(groups, left, top, width, height) {
             if (groups.length === 1) {
@@ -1039,14 +1269,14 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
         // 在首次绘制前完成力导向排布。固定初始角度，返回主页时不随机跳动。
         function positionStars(sky) {
             const layout = skyLayouts.get(sky);
-            const width = sky.clientWidth;
-            if (!layout || !width || width === Number(sky.dataset.width)) return;
-            sky.dataset.width = width;
-            const { nodes, topics } = layout;
+            const frame = sky.clientWidth;
+            if (!layout || !frame || frame === Number(sky.dataset.width)) return;
+            sky.dataset.width = frame;
+            const { nodes, topics, plane, map } = layout;
+            plane.style.transform = 'none';
             const groups = Array.from(topics.values());
-            const narrow = width < 560;
-            const pad = narrow ? 16 : Math.min(44, width * .041);
-            const inner = width - 2 * pad;
+            const narrow = frame < 560;
+            const pad = narrow ? 16 : Math.min(44, frame * .041);
             const gapX = narrow ? 21 : 40, gapY = narrow ? 26 : 40;
             let area = 0, maxHeight = 0;
             for (const group of groups) group.area = 0;
@@ -1061,7 +1291,12 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
                 area += space;
                 n.group.area += space;
             }
-            const minimum = Math.max(300, Math.min(495, width * .42, 310 + nodes.length * 25));
+            // 笔记多时向两个方向扩展世界坐标，屏幕只显示其中的一个视口。
+            const limit = narrow ? 520 : 580;
+            const factor = Math.max(1, Math.sqrt(area / (.64 * (frame - 2 * pad) * (limit - 2 * pad))));
+            const width = Math.round((frame - 2 * pad) * factor + 2 * pad);
+            const inner = width - 2 * pad;
+            const minimum = Math.max(300, Math.min(495, frame * .42, 310 + nodes.length * 25));
             const height = Math.ceil(Math.max(minimum, area / (inner * .64) + 2 * pad, maxHeight + 2 * pad));
             groups.sort((a,b) => b.area - a.area);
             placeTopics(groups, pad, pad, inner, height - 2 * pad);
@@ -1157,9 +1392,14 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
                 }
                 nearby.push({left:x, right:x + n.w, bottom:y + n.h});
                 bottom = Math.max(bottom, y + n.h + pad);
+                n.left = x;
+                n.top = y;
                 Object.assign(n.button.style, {left:x + 'px', top:y + 'px', width:n.w + 'px'});
             }
-            sky.style.height = Math.ceil(bottom + 2) + 'px';
+            bottom = Math.ceil(bottom);
+            const gap = Math.max(0, Math.ceil(48 - pad * Math.min(frame / width, limit / bottom)));
+            sky.style.height = Math.min(limit, bottom) + gap + 2 + 'px';
+            map.resize(width, bottom, gap);
         }
 
         const skyObserver = new ResizeObserver(entries => {
@@ -1169,8 +1409,11 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
         function renderStars(notes) {
             const sky = document.createElement('div');
             sky.className = 'note-sky';
+            const plane = document.createElement('div');
+            plane.className = 'map-plane';
+            sky.append(plane);
             sky.setAttribute('role', 'group');
-            sky.setAttribute('aria-label', '笔记圆点图，按标签聚集。正文越长，圆点越大。点击圆点打开笔记。');
+            sky.setAttribute('aria-label', '笔记圆点图，按标签聚集。正文越长，圆点越大。点击圆点打开笔记。拖动空白处平移，拖动圆点调整位置，滚轮或双指缩放。');
             const topics = new Map(), nodes = [];
             for (const note of allNotes) {
                 for (const tag of tagsOf(note)) {
@@ -1185,7 +1428,7 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
                 const topic = selectedTag ?? tags.values().next().value ?? '';
                 if (!topics.has(topic)) topics.set(topic, { topic, nodes:[] });
                 const group = topics.get(topic);
-                const node = { button, tags, length, group };
+                const node = { id:note.id, button, tags, length, group };
                 group.nodes.push(node);
                 nodes.push(node);
                 // 固定比例尺，筛选或切换明暗主题时不会改变同一篇笔记的大小。
@@ -1203,7 +1446,7 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
                 button.innerHTML = '<span class="note-dot" aria-hidden="true"></span><span class="star-name"></span>';
                 button.lastElementChild.textContent = title;
                 button.onclick = () => openNoteTab(note.id);
-                sky.append(button);
+                plane.append(button);
             }
             for (const group of topics.values()) {
                 group.nodes.sort((a,b) => b.length - a.length);
@@ -1213,7 +1456,7 @@ kbd { flex:none; font:500 12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",
                 caption.textContent = group.topic ? '#' + group.topic : '未分组';
                 group.nodes[0].button.append(caption);
             }
-            skyLayouts.set(sky, { nodes, topics });
+            skyLayouts.set(sky, { nodes, topics, plane, map:setupMap(sky, plane, nodes) });
             notesGrid.append(sky);
             positionStars(sky);
             skyObserver.observe(sky);
